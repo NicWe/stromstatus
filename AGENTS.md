@@ -95,4 +95,4 @@ Before the first public release, these must be done (tick in the PR that does it
 - [x] `docs/charge-reason-codes.md` (bit table, English)
 - [x] `install.sh` tested (install, reinstall, `remove`)
 - [x] build + `--print` in German and English verified on hardware
-- [ ] GitHub repo description and topics set
+- [x] GitHub repo description and topics set
