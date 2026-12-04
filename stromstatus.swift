@@ -959,10 +959,11 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         NSApp.orderFrontStandardAboutPanel(options: opt)
     }
 
-    /// README gerendert auf der Projektseite im Browser. Die lokale README.md öffnete macOS im Texteditor – unschön.
+    /// README gerendert auf GitHub im Browser. Die lokale README.md öffnete macOS im Texteditor – unschön; der Anker
+    /// `#readme` auf der Projektseite springt nicht mehr (Seite per JavaScript) → direkt die README-Datei.
     /// Kein Netzverkehr der App selbst: nur ein Link, den der Browser auf Klick öffnet.
     @objc private func anleitungOeffnen() {
-        if let url = URL(string: Bauinfo.projektseite + "#readme") { NSWorkspace.shared.open(url) }
+        if let url = URL(string: Bauinfo.projektseite + "/blob/main/README.md") { NSWorkspace.shared.open(url) }
     }
 
     // MARK: Ladegrund-Protokoll
