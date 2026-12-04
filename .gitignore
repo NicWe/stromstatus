@@ -1,0 +1,8 @@
+# lokale Übergabe-/Notizdateien – nie veröffentlichen
+*.local.md
+# Build-Artefakte
+/stromstatus
+*.o
+.build/
+# macOS
+.DS_Store
