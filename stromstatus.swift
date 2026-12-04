@@ -769,7 +769,7 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
             erk.addItem(t.isEmpty ? .separator() : (t.hasPrefix("#") ? zeilenItem(String(t.dropFirst()), fett: true) : zeilenItem(t)))
         }
         erk.addItem(.separator())
-        erk.addItem(aktion(L("Ausführliche Anleitung öffnen"), "book", #selector(anleitungOeffnen), self))
+        erk.addItem(aktion(L("Ausführliche Anleitung auf GitHub öffnen"), "book", #selector(anleitungOeffnen), self))
         erklaerItem.title = L("Erklärung der Anzeige")
         erklaerItem.image = NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: nil)
         erklaerItem.submenu = erk
@@ -959,11 +959,10 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         NSApp.orderFrontStandardAboutPanel(options: opt)
     }
 
-    /// README im Quellordner (lokal, passend zur installierten Fassung), sonst die Projektseite.
+    /// README gerendert auf der Projektseite im Browser. Die lokale README.md öffnete macOS im Texteditor – unschön.
+    /// Kein Netzverkehr der App selbst: nur ein Link, den der Browser auf Klick öffnet.
     @objc private func anleitungOeffnen() {
-        let readme = URL(fileURLWithPath: Bauinfo.aktuell.quelle).appendingPathComponent("README.md")
-        if FileManager.default.fileExists(atPath: readme.path) { NSWorkspace.shared.open(readme) }
-        else if let url = URL(string: Bauinfo.projektseite) { NSWorkspace.shared.open(url) }
+        if let url = URL(string: Bauinfo.projektseite + "#readme") { NSWorkspace.shared.open(url) }
     }
 
     // MARK: Ladegrund-Protokoll

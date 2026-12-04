@@ -83,8 +83,8 @@ let englisch: [String: String] = [
         "Drawn from source since %@:  %@ Wh",
     "Aus – Ruhezustand nach den pmset-Zeiten":
         "Off – sleeps according to the pmset timers",
-    "Ausführliche Anleitung öffnen":
-        "Open detailed guide",
+    "Ausführliche Anleitung auf GitHub öffnen":
+        "Open detailed guide on GitHub",
     "Ausschalten":
         "Turn off",
     "Ausschalten – normal schlafen":
