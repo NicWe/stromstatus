@@ -198,6 +198,7 @@ final class LadePolitik: NSObject, NSCoding {
         switch grund {
         case "manualChargeLimit": return L("Ladegrenze")
         case "optimizedChargeLimit": return L("Optimiertes Laden")
+        case "optimizedBatteryCharging": return L("Optimiertes Laden")   // seit macOS 27.2.1 auch so benannt
         default: return grund.isEmpty ? L("unbekannt") : grund
         }
     }
@@ -247,6 +248,7 @@ let ladeGrundBits: [(maske: Int64, name: String, sicher: Bool)] = [
     (0x1000000, "Ladegrenze erreicht", true),   // Ladegrenze manuell oder Optimiertes Laden
     (0x80, "Akkubetrieb", true),                // kein Netzteil
     (0x400001, "voll", false),                  // nur bei 100 % gesehen, verschwindet unter 100 %
+    (0x2000, "Netzteil wird ausgehandelt", false),  // nur kurz nach dem Anstecken, solange USB-PD noch die 20-V-Stufe meldet
 ]
 
 func ladeGrundText(_ r: Int64) -> String {
@@ -1095,7 +1097,7 @@ func erklaerZeilen() -> [String] { [
     "",
     "#" + L("Menü"),
     L("Leistung alle 2 s, leicht geglättet; darunter Diagnose zu Netzteil, Akku und System"),
-    L("Zeilen ohne Symbol davor sind reine Anzeige, Einträge mit Symbol sind anklickbar"),
+    L("Leistung und Diagnose oben sind reine Anzeige; anklickbar sind die Einträge darunter"),
     L("Wach bleiben: wie caffeinate, wirkt nur aufgeklappt · Zugeklappt wach bleiben: pmset disablesleep"),
     L("Ladezustand protokollieren: schreibt nach ~/Library/Logs/stromstatus/charge-reasons.log"),
 ] }

@@ -17,13 +17,14 @@ hex value (`unknown 0x…`), which also puts a ⚠︎ on the battery in the menu
 | Bit(s) | Mask | Meaning | Status | Evidence |
 |---|---|---|---|---|
 | — | `0x0` | no reason — the Mac is charging | confirmed | charging below the limit (M4) |
-| 7 | `0x80` | on battery (no charger connected) | confirmed | unplugged (M4), also together with the "full" bits |
+| 7 | `0x80` | on battery (no charger connected) | confirmed | unplugged (M4, M5 Pro), also together with the "full" bits; set with a delay, see below |
+| 13 | `0x2000` | charger negotiation in progress | suspected | only as `0x2080` within the first second after plugging in a 140 W charger (M5 Pro, twice), while it still reported the 20 V level (94 W) before switching to 28 V. Gone a moment later |
 | 0 + 22 | `0x400001` | battery full (end of charge) | suspected | only ever seen at 100 %, always both bits together (M4, M5 Pro). Counter-check: same charge policy at 80 % → only `0x1000000`, the "full" bits are gone. After unplugging at 100 % they stay set: `0x400081` |
 | 24 | `0x1000000` | charge limit reached — manual charge limit **or** Optimized Charging | confirmed | manual 80 % limit (M4), Optimized Charging holding at 80 % (M5 Pro) |
 
-Bit 7 is not reliable on every model: a MacBook Pro M5 Pro unplugged while holding at its charge limit kept reporting
-`0x1000000` on battery, without bit 7, for minutes. Stromstatus therefore takes "on battery" from
-`ExternalConnected`, never from this code.
+The code lags behind when unplugging. On M5 Pro, unplugged at the charge limit, the sequence was always
+`0x1000000` (no bit 7 yet) → about a minute later `0x1000080` → a few minutes later, once the charge policy is gone,
+`0x80`. Stromstatus therefore takes "on battery" from `ExternalConnected`, never from this code.
 
 Codes combine: `0x1400001` = charge limit reached + full (seen at 100 % while Optimized Charging was about to drain
 to 80 %), `0x400081` = on battery + full.
@@ -34,7 +35,8 @@ A multi-bit mask (like `0x400001`) only counts as matched when **all** of its bi
 
 Bit 24 alone does not tell a manual charge limit from Optimized Charging. The powerd charge policy does:
 `/Library/Preferences/com.apple.powerd.charging.plist` (readable without root) holds an archived `ChargeCtrlPolicy`
-with `reason` = `manualChargeLimit` (charge limit in System Settings) or `optimizedChargeLimit` (Optimized Charging),
+with `reason` = `manualChargeLimit` (charge limit in System Settings) or `optimizedChargeLimit` (Optimized Charging;
+also seen as `optimizedBatteryCharging` on macOS 27.2.1, both shown as "Optimized Charging"),
 plus `soclimit` (e.g. 80) and `drain` (macOS discharges down to the limit while plugged in if the battery is above
 it). The file is only valid if its `bootSessionUUID` matches `sysctl kern.bootsessionuuid`. Stromstatus shows it as
 "Charge policy" in the menu and in the log.
@@ -42,9 +44,15 @@ it). The file is only valid if its `bootSessionUUID` matches `sysctl kern.bootse
 ### Second raw value: `ChargerInhibitReason`
 
 Logged as `inhibit` in the *Raw* column. On M5 Pro it is only complete in the `AppleChargerData` object (the copy on
-`AppleSmartBattery` may be truncated). Seen so far: `0x10001000` while macOS was draining on purpose from 85 % towards
-the Optimized Charging limit, `0x0` while holding at 80 %. Suspected meaning: "charging actively inhibited (drain
-phase)". Not decoded in the UI until there is more evidence.
+`AppleSmartBattery` may be truncated). Seen so far (M5 Pro):
+
+| Value | When | Status |
+|---|---|---|
+| `0x0` | charging, holding at the limit, on battery | — |
+| `0x10001000` | plugged in above the Optimized Charging limit (80 %) while macOS drains on purpose — every time, in separate sessions, also during the first minute after unplugging; back to `0x0` at the limit | suspected: "charging inhibited, drain phase" |
+| `0x10` | once, for a moment right after plugging in, before charging started | open |
+
+Not decoded in the UI yet.
 
 ## States not observed yet
 

@@ -81,9 +81,10 @@ full / power bank, lid-closed sleep toggle.
 
 ## Open questions / ideas (not promises)
 
-- More charge-reason bits (`NotChargingReason`, `ChargerInhibitReason`) — collect via the charge-reason log.
-  `0x10001000` in `ChargerInhibitReason` was seen during an intentional drain, `0x0` when holding at 80 % (suspected
-  meaning only).
+- More charge-reason bits (`NotChargingReason`, `ChargerInhibitReason`) — collect via the charge-reason log; the
+  current state of knowledge is [`docs/charge-reason-codes.md`](docs/charge-reason-codes.md). Candidates for the UI
+  once confirmed on another Mac: `ChargerInhibitReason 0x10001000` (drain phase), `NotChargingReason 0x2000`
+  (negotiation at plug-in, currently "suspected").
 - More SMC key variants for other Mac models (M1–M3, Pro/Max/Ultra, desktops).
 - Notarized release build — only if it doesn't break rule 3 in spirit.
 

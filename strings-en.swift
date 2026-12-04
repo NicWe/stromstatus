@@ -183,6 +183,8 @@ let englisch: [String: String] = [
         "AC %@",
     "Netzteil":
         "Charger",
+    "Netzteil wird ausgehandelt":
+        "charger negotiation in progress",
     "Netzteil liefert / Nennleistung in W – z. B. 34/36 = Netzteil am Anschlag":
         "Charger delivers / rated power in W – e.g. 34/36 = charger at its limit",
     "Netzteil:  %@":
@@ -257,8 +259,8 @@ let englisch: [String: String] = [
         "Copy values",
     "Wärme %@":
         "heat %@",
-    "Zeilen ohne Symbol davor sind reine Anzeige, Einträge mit Symbol sind anklickbar":
-        "Lines without a symbol are display only; items with a symbol can be clicked",
+    "Leistung und Diagnose oben sind reine Anzeige; anklickbar sind die Einträge darunter":
+        "Power and diagnosis at the top are display only; the items below them can be clicked",
     "Zugeklappt wach bleiben:  %@":
         "Stay awake with the lid closed:  %@",
     "Zuklappen = Ruhezustand":
