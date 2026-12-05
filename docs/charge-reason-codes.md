@@ -1,93 +1,94 @@
-# Charge-reason codes (`NotChargingReason`)
+# Ladegrund-Codes (`NotChargingReason`)
 
-When a Mac is plugged in but **not charging**, the charger chip reports why as a bit mask:
-`ChargerData.NotChargingReason` on `AppleSmartBattery` in the IORegistry (the same value as the SMC key `CHNC`).
-Apple does not document these bits. This page collects what is known, across Mac models, until every bit has a
-meaning.
+Hängt ein Mac am Netzteil, lädt aber **nicht**, meldet der Ladechip den Grund als Bitmaske:
+`ChargerData.NotChargingReason` am `AppleSmartBattery` in der IORegistry (derselbe Wert wie der SMC-Schlüssel `CHNC`).
+Apple dokumentiert die Bits nicht. Diese Seite sammelt den Wissensstand über alle Mac-Modelle hinweg, bis jedes Bit
+gedeutet ist.
 
-This table is the **authoritative source**: `ladeGrundBits` in [`stromstatus.swift`](../stromstatus.swift) mirrors
-it. Stromstatus shows confirmed meanings in plain words, suspected ones with "(suspected)", and unknown bits as a raw
-hex value (`unknown 0x…`), which also puts a ⚠︎ on the battery in the menu bar.
+Diese Tabelle ist **maßgeblich**: `ladeGrundBits` in [`stromstatus.swift`](../stromstatus.swift) spiegelt sie (beides
+im selben Commit ändern). Stromstatus zeigt gesicherte Bedeutungen in Worten, Vermutungen mit „(vermutet)“ und
+unbekannte Bits roh (`unbekannt 0x…`) – dann erscheint auch ⚠︎ am Akku in der Leiste.
 
-**Status:** *confirmed* = the cause was produced deliberately by a setting or state and the code followed ·
-*suspected* = seen repeatedly in the same state, not tested deliberately · *open* = meaning unclear.
+**Status:** *gesichert* = Ursache gezielt per Einstellung oder Zustand herbeigeführt, der Code folgte ·
+*vermutet* = mehrfach im selben Zustand gesehen, nicht gezielt geprüft · *offen* = Bedeutung unklar.
 
-## Bit table
+## Bit-Tabelle
 
-| Bit(s) | Mask | Meaning | Status | Evidence |
+| Bit(s) | Maske | Bedeutung | Status | Belege |
 |---|---|---|---|---|
-| — | `0x0` | no reason — the Mac is charging | confirmed | charging below the limit (M4) |
-| 7 | `0x80` | on battery (no charger connected) | confirmed | unplugged (M4, M5 Pro), also together with the "full" bits; set with a delay, see below |
-| 13 | `0x2000` | charger negotiation in progress | suspected | only as `0x2080` within the first second after plugging in a 140 W charger (M5 Pro, twice), while it still reported the 20 V level (94 W) before switching to 28 V. Gone a moment later |
-| 0 + 22 | `0x400001` | battery full (end of charge) | suspected | only ever seen at 100 %, always both bits together (M4, M5 Pro). Counter-check: same charge policy at 80 % → only `0x1000000`, the "full" bits are gone. After unplugging at 100 % they stay set: `0x400081` |
-| 24 | `0x1000000` | charge limit reached — manual charge limit **or** Optimized Charging | confirmed | manual 80 % limit (M4), Optimized Charging holding at 80 % (M5 Pro) |
+| — | `0x0` | kein Hinderungsgrund – der Mac lädt | gesichert | Laden unterhalb der Grenze (M4) |
+| 7 | `0x80` | Akkubetrieb (kein Netzteil) | gesichert | abgesteckt (M4, M5 Pro), auch zusammen mit den Voll-Bits; kommt verzögert, siehe unten |
+| 13 | `0x2000` | Netzteil wird ausgehandelt | vermutet | nur als `0x2080` in der ersten Sekunde nach dem Anstecken eines 140-W-Netzteils (M5 Pro, zweimal), solange es noch die 20-V-Stufe (94 W) meldete, vor dem Wechsel auf 28 V. Kurz danach verschwunden |
+| 0 + 22 | `0x400001` | Akku voll (Ladeende) | vermutet | nur bei 100 % gesehen, immer beide Bits zusammen (M4, M5 Pro). Gegenprobe: gleiche Laderegel bei 80 % → nur `0x1000000`, die Voll-Bits sind weg. Nach Abstecken bei 100 % bleiben sie gesetzt: `0x400081` |
+| 24 | `0x1000000` | Ladegrenze erreicht – manuelle Ladegrenze **oder** Optimiertes Laden | gesichert | manuelle Grenze 80 % (M4), Optimiertes Laden hält bei 80 % (M5 Pro) |
 
-The code lags behind when unplugging. On M5 Pro, unplugged at the charge limit, the sequence was always
-`0x1000000` (no bit 7 yet) → about a minute later `0x1000080` → a few minutes later, once the charge policy is gone,
-`0x80`. Stromstatus therefore takes "on battery" from `ExternalConnected`, never from this code.
+Der Code hinkt beim Abstecken hinterher. Auf dem M5 Pro, an der Ladegrenze abgesteckt, war die Folge stets
+`0x1000000` (noch ohne Bit 7) → nach etwa einer Minute `0x1000080` → einige Minuten später, wenn die Laderegel weg ist,
+`0x80`. „Am Netz / auf Akku“ liest Stromstatus deshalb aus `ExternalConnected`, nie aus diesem Code.
 
-Codes combine: `0x1400001` = charge limit reached + full (seen at 100 % while Optimized Charging was about to drain
-to 80 %), `0x400081` = on battery + full.
+Codes kombinieren sich: `0x1400001` = Ladegrenze erreicht + voll (bei 100 % gesehen, kurz bevor Optimiertes Laden auf
+80 % entlud), `0x400081` = Akkubetrieb + voll.
 
-A multi-bit mask (like `0x400001`) only counts as matched when **all** of its bits are set.
+Eine Mehrbit-Maske (wie `0x400001`) gilt nur, wenn **alle** ihre Bits gesetzt sind.
 
-### Who set the limit?
+### Wer hat die Grenze gesetzt?
 
-Bit 24 alone does not tell a manual charge limit from Optimized Charging. The powerd charge policy does:
-`/Library/Preferences/com.apple.powerd.charging.plist` (readable without root) holds an archived `ChargeCtrlPolicy`
-with `reason` = `manualChargeLimit` (charge limit in System Settings) or `optimizedChargeLimit` (Optimized Charging;
-also seen as `optimizedBatteryCharging` on macOS 27.2.1, both shown as "Optimized Charging"),
-plus `soclimit` (e.g. 80) and `drain` (macOS discharges down to the limit while plugged in if the battery is above
-it). The file is only valid if its `bootSessionUUID` matches `sysctl kern.bootsessionuuid`. Stromstatus shows it as
-"Charge policy" in the menu and in the log.
+Bit 24 allein unterscheidet manuelle Ladegrenze und Optimiertes Laden nicht. Das leistet die Laderegel von powerd:
+`/Library/Preferences/com.apple.powerd.charging.plist` (ohne Root lesbar) enthält ein archiviertes `ChargeCtrlPolicy`
+mit `reason` = `manualChargeLimit` (Ladegrenze in den Systemeinstellungen) oder `optimizedChargeLimit` (Optimiertes
+Laden; unter macOS 27.2.1 auch als `optimizedBatteryCharging` gesehen – beides wird als „Optimiertes Laden“ angezeigt),
+dazu `soclimit` (z. B. 80) und `drain` (macOS entlädt am Netzteil bis zur Grenze, wenn der Akku darüber liegt). Die
+Datei gilt nur, wenn ihre `bootSessionUUID` zu `sysctl kern.bootsessionuuid` passt. Stromstatus zeigt sie im Menü und
+im Protokoll als „Laderegel“.
 
-### Second raw value: `ChargerInhibitReason`
+### Zweiter Rohwert: `ChargerInhibitReason`
 
-Logged as `inhibit` in the *Raw* column. On M5 Pro it is only complete in the `AppleChargerData` object (the copy on
-`AppleSmartBattery` may be truncated). Seen so far (M5 Pro):
+Im Protokoll als `inhibit` in der Spalte *Raw*. Auf dem M5 Pro nur im Objekt `AppleChargerData` vollständig (die Kopie
+am `AppleSmartBattery` kann gekürzt sein). Bisher gesehen (M5 Pro):
 
-| Value | When | Status |
+| Wert | Wann | Status |
 |---|---|---|
-| `0x0` | charging, holding at the limit, on battery | — |
-| `0x10001000` | plugged in above the Optimized Charging limit (80 %) while macOS drains on purpose — every time, in separate sessions, also during the first minute after unplugging; back to `0x0` at the limit | suspected: "charging inhibited, drain phase" |
-| `0x10` | once, for a moment right after plugging in, before charging started | open |
+| `0x0` | beim Laden, beim Halten an der Grenze, auf Akku | — |
+| `0x10001000` | am Netzteil über der Grenze von Optimiertes Laden (80 %), während macOS gewollt entlädt – jedes Mal, in getrennten Sitzungen, auch in der ersten Minute nach dem Abstecken; an der Grenze wieder `0x0` | vermutet: „Laden unterbunden, Entladephase“ |
+| `0x10` | einmal, kurz direkt nach dem Anstecken, bevor das Laden begann | offen |
 
-Not decoded in the UI yet.
+In der Oberfläche noch nicht gedeutet.
 
-## States not observed yet
+## Noch nicht beobachtete Zustände
 
-Especially valuable observations:
+Besonders wertvoll:
 
-- **Optimized Charging holds at 80 % and finishes later** (policy `optimizedChargeLimit`, battery ≤ 80 %) without a
-  previous drain from 100 % — would show whether there is a separate "optimized" bit.
-- **Charge limit 100 %, Optimized Charging off**, full on AC — confirms or refutes `0x400001` = full.
-- **Heat:** charging throttled or paused because of temperature (`TimeChargingThermallyLimited` > 0).
-- **Weak charger** (less than the system draws, e.g. a 20 W USB-C charger or a car charger under load) — please
-  include `SlowChargingReason`.
-- **Third-party charge control** (apps that limit charging themselves).
-- **Other Macs** (M1–M3, Pro/Max/Ultra, other macOS versions): same state → same code?
+- **Optimiertes Laden hält bei 80 % und lädt *später* fertig** (Regel `optimizedChargeLimit`, Akku ≤ 80 %), ohne
+  vorheriges Entladen von 100 % – zeigt, ob es ein eigenes „optimiert“-Bit gibt.
+- **Ladegrenze 100 %, Optimiertes Laden aus**, voll am Netz – bestätigt oder widerlegt `0x400001` = voll.
+- **Wärme:** Laden wegen Temperatur gedrosselt oder angehalten (`TimeChargingThermallyLimited` > 0).
+- **Schwaches Netzteil** (weniger als das System braucht, z. B. 20-W-USB-C- oder Kfz-Netzteil unter Last) – bitte
+  `SlowChargingReason` mit angeben.
+- **Fremde Ladesteuerung** (Apps, die das Laden selbst begrenzen).
+- **Andere Macs** (M1–M3, Pro/Max/Ultra, andere macOS-Versionen): gleicher Zustand → gleicher Code?
 
-## How to contribute an observation
+## Eine Beobachtung beitragen
 
-1. Get the Mac into the state you want to document (see the list above).
-2. Run
+1. Den Mac in den Zustand bringen, der dokumentiert werden soll (siehe Liste oben).
+2. Ausführen:
 
    ```bash
    stromstatus --charge-reason
    ```
 
-   or use **Log charge state …** (⌘L) in the menu. Stromstatus also appends a line automatically whenever the
-   charging state changes; the log is `~/Library/Logs/stromstatus/charge-reasons.log` (menu: **Open charge-reason
-   log**).
-3. Fill in the last column by hand: what is set in *System Settings → Battery* (charge limit, Optimized Charging) and
-   anything special (power bank, hot battery, weak charger). It cannot be read reliably.
-4. Open an issue with the row(s). The row contains the Mac model identifier, chip and macOS version, but nothing
-   personal — please check before posting.
+   oder im Menü **Ladezustand protokollieren …** (⌘L). Stromstatus schreibt außerdem bei jeder Änderung des
+   Ladezustands automatisch eine Zeile nach `~/Library/Logs/stromstatus/charge-reasons.log` (Menü:
+   **Ladegrund-Protokoll öffnen**).
+3. Die letzte Spalte von Hand ergänzen: was unter *Systemeinstellungen → Batterie* eingestellt ist (Ladegrenze,
+   Optimiertes Laden) und Besonderheiten (Powerbank, heißer Akku, schwaches Netzteil). Das ist nicht zuverlässig
+   auslesbar.
+4. Ein Issue mit der Zeile bzw. den Zeilen öffnen. Die Zeile enthält Modellkennung, Chip und macOS-Version, aber nichts
+   Persönliches – trotzdem vor dem Absenden prüfen.
 
-Columns of a row (the log adds *Source* and *Raw*):
+Spalten einer Zeile (Kopfzeile im Protokoll englisch; das Protokoll ergänzt *Source* und *Raw*):
 
 | Time | Mac | macOS | Battery | Power | Charging | Charge policy | Code | Meaning | Settings |
 |---|---|---|---|---|---|---|---|---|---|
 
-A bit gets a meaning once two independent observations point to the same cause; then this table and `ladeGrundBits`
-are updated together.
+Ein Bit bekommt eine Bedeutung, sobald zwei unabhängige Beobachtungen auf dieselbe Ursache zeigen; dann werden diese
+Tabelle und `ladeGrundBits` gemeinsam angepasst.
