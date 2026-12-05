@@ -223,8 +223,6 @@ let englisch: [String: String] = [
         "System",
     "System (PSTR):      %@":
         "System (PSTR):      %@",
-    "System gesamt (enthält CPU und GPU)":
-        "System total (includes CPU and GPU)",
     "System gesamt:  %@ W":
         "System total:  %@ W",
     "Temperatur:  %@":
@@ -361,4 +359,16 @@ let englisch: [String: String] = [
         "⚠︎ out of tolerance",
     "✓ in Toleranz (±5 %)":
         "✓ within tolerance (±5 %)",
+    "%@:  %@ W · %@ · %@":
+        "%@:  %@ W · %@ · %@",
+    " (zugeteilt %@)":
+        " (allocated %@)",
+    "  (davon USB-Geräte %@ W)":
+        "  (incl. USB devices %@ W)",
+    "USB-Hub":
+        "USB hub",
+    "System gesamt (enthält CPU, GPU und USB-Geräte)":
+        "System total (includes CPU, GPU and USB devices)",
+    "USB-Geräte, die der Mac mit Strom versorgt – sichtbar ab 3 W, z. B. wenn ein iPhone lädt":
+        "USB devices powered by the Mac – shown from 3 W, e.g. while an iPhone charges",
 ]
