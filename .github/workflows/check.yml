@@ -1,0 +1,30 @@
+# Prüflauf für Pull-Requests und main: kompilieren, Übersetzungen prüfen, Rauchtest.
+# Die Hardware bleibt der eigentliche Test (siehe AGENTS.md) – hier geht es nur um „baut, ist vollständig
+# übersetzt und stürzt ohne Akku/SMC nicht ab“ (Regel 6: fehlende Werte zeigen „–“).
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kompilieren (ohne Warnungen)
+        run: |
+          swiftc --version
+          swiftc -O -warnings-as-errors -o stromstatus stromstatus.swift strings-en.swift
+      - name: Übersetzungen prüfen
+        run: ./stromstatus --i18n-check .
+      - name: Rauchtest --print (de/en) und --charge-reason
+        run: |
+          STROMSTATUS_LANG=de ./stromstatus --print
+          STROMSTATUS_LANG=en ./stromstatus --print
+          ./stromstatus --charge-reason
