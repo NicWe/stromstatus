@@ -1,99 +1,129 @@
-# AGENTS.md — guidance for AI coding agents (and humans)
+# AGENTS.md – Anleitung für KI-Agenten (und alle, die mitentwickeln)
 
-This file is the single source of instructions for agents working on Stromstatus. Tool-specific files
-(`CLAUDE.md`, etc.) only point here — keep it that way, so every agent gets the same rules.
+Diese Datei ist die **einzige** Anweisungsquelle für Agenten in diesem Repo. Werkzeugspezifische Dateien (`CLAUDE.md`
+usw.) verweisen nur hierher – so bleibt es, damit jeder Agent dieselben Regeln bekommt.
 
-If a file `UEBERGABE.local.md` exists in the repo root, read it first: it is a local, git-ignored handover note from
-the maintainer's machine (never commit it, never quote it in public places).
+Gibt es im Repo-Wurzelordner eine Datei `UEBERGABE.local.md`, zuerst lesen: eine lokale, per `.gitignore`
+ausgeschlossene Übergabenotiz vom Rechner des Maintainers. Nie committen, nie öffentlich zitieren.
 
-## What Stromstatus is — and is not
+## Was Stromstatus ist – und was nicht
 
-A **small, single-purpose menu-bar app**: power draw and charging diagnosis for Apple-silicon MacBooks. It is
-deliberately *not* a Mac tool suite, not a system monitor with graphs, not a battery-management tool that changes
-charging behaviour. When in doubt, leave a feature out.
+Eine **kleine Menüleisten-App mit genau einem Zweck**: Leistungsaufnahme und Ladediagnose für MacBooks mit
+Apple-Chip. Bewusst *keine* Mac-Werkzeugsammlung, kein Systemmonitor mit Diagrammen, kein Akku-Werkzeug, das das
+Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 
-## Design rules (please keep)
+## Gestaltungsregeln (bitte einhalten)
 
-1. **One Swift source file** (`stromstatus.swift`) plus the translation table (`strings-en.swift`). No Xcode project,
-   no Swift packages, no third-party dependencies. Build = `swiftc -O stromstatus.swift strings-en.swift`.
-2. **Read-only and no root.** The app only reads SMC, IORegistry, IOReport and preference files. The only writes are
-   its own temporary power assertion ("stay awake") and, on explicit user action, `pmset disablesleep` via the macOS
-   admin-password dialog (`do shell script … with administrator privileges`). Never add a privileged helper.
-3. **No network, no telemetry, no auto-update.** Users compile what they can read.
-4. **German is the source language.** Every user-visible text goes through `L("deutscher Text")` or
-   `L("Text mit %@", wert)` (`String(format:)`). The German text *is* the key; English lives in `strings-en.swift` as
-   `let englisch: [String: String]`. Rules:
-   - no string interpolation inside `L("…")` keys — use `%@`/`%d` and arguments;
-   - a literal percent sign in a format key is `%%`;
-   - after changing texts run `./stromstatus --i18n-check .` — it reports missing, orphaned and interpolated keys and
-     must report nothing before a commit;
-   - a missing translation falls back to German (never crashes), but treat it as a bug.
-5. **Code comments and identifiers are German** (historical; keep consistent). Public docs (README, this file,
-   `docs/`) are English.
-6. **Graceful degradation:** a missing SMC key or IORegistry property shows "–", never an error or a crash. Mac
-   models differ.
-7. **Unknown is honest:** decode known charge-reason bits in plain words, mark guesses as "(vermutet)"/"(suspected)",
-   show unknown bits raw. Don't invent meanings.
-8. **Icons:** SF Symbols only through the API inside the menu bar and menu. Never as app icon, logo or in README
-   images (Apple's SF Symbols license forbids that). The app icon is the project's own monogram in `assets/`.
-9. **Licence:** Apache-2.0. Keep `NOTICE` and the copyright header in `stromstatus.swift`.
+1. **Eine Swift-Datei** (`stromstatus.swift`) plus Übersetzungstabelle (`strings-en.swift`). Kein Xcode-Projekt,
+   keine Swift-Pakete, keine Fremdabhängigkeiten. Bauen = `swiftc -O stromstatus.swift strings-en.swift`.
+2. **Nur lesen, kein Root.** Die App liest SMC, IORegistry, IOReport und Einstellungsdateien. Sie schreibt nur ihre
+   eigene, befristete Energie-Zusicherung („Wach bleiben“) und – nur auf ausdrücklichen Klick – `pmset disablesleep`
+   über den Passwortdialog von macOS (`do shell script … with administrator privileges`). Nie einen privilegierten
+   Helfer einbauen.
+3. **Kein Netz, keine Telemetrie, kein Auto-Update.** Nutzer kompilieren, was sie lesen können. (Ein Link, den der
+   Browser auf Klick öffnet, ist kein Netzverkehr der App.)
+4. **Deutsch ist die Quellsprache der Oberfläche.** Jeder sichtbare Text läuft über `L("deutscher Text")` oder
+   `L("Text mit %@", wert)` (`String(format:)`). Der deutsche Text *ist* der Schlüssel; Englisch steht in
+   `strings-en.swift` als `let englisch: [String: String]`. Dabei:
+   - keine String-Interpolation in `L("…")`-Schlüsseln – `%@`/`%d` und Argumente verwenden;
+   - ein echtes Prozentzeichen in einem Format-Schlüssel ist `%%`;
+   - nach Textänderungen `./stromstatus --i18n-check .` – meldet fehlende, verwaiste und interpolierte Schlüssel und
+     muss vor jedem Commit ohne Befund sein;
+   - eine fehlende Übersetzung fällt auf Deutsch zurück (nie Absturz), gilt aber als Fehler.
+5. **Sprache der Dateien** – Grundsatz: *was Nutzer lesen, zweisprachig; was Agenten und Entwickler lesen, deutsch.*
+   Siehe [Doku-Landkarte](#doku-landkarte). Kommentare und Bezeichner im Code sind deutsch.
+6. **Sanft scheitern:** ein fehlender SMC-Schlüssel oder eine fehlende IORegistry-Eigenschaft zeigt „–“, nie einen
+   Fehler oder Absturz. Mac-Modelle unterscheiden sich.
+7. **Unbekanntes ehrlich zeigen:** bekannte Ladegrund-Bits in Worten, Vermutungen mit „(vermutet)“/„(suspected)“,
+   unbekannte Bits roh. Keine Bedeutungen erfinden.
+8. **Symbole:** SF Symbols nur per API in Menüleiste und Menü. Nie als App-Icon, Logo oder in Bildern für README/Wiki
+   (Apples SF-Symbols-Lizenz verbietet das). Das App-Icon ist das eigene Monogramm in `assets/`.
+9. **Lizenz:** Apache-2.0. `NOTICE` und den Copyright-Kopf in `stromstatus.swift` erhalten.
 
-## Testing
+## Doku-Landkarte
 
-There are no unit tests; the hardware is the test. Before a commit:
+| Wo | Sprache | Für wen | Inhalt |
+|---|---|---|---|
+| `README.md` / `README.en.md` | DE / EN | Besucher | Kurz: was, Leiste, Sicherheit, Installation, Links. Beide inhaltsgleich halten. |
+| Wiki `Anleitung` / `Guide` | DE / EN | Nutzer | Ausführlich: jede Menüzeile, Untermenüs, FAQ. Der Menüpunkt „Ausführliche Anleitung“ öffnet die Seite in der UI-Sprache. |
+| `CONTRIBUTING.md` | DE + EN | Beitragende | Fork → Branch → Pull-Request, Ladegrund-Beobachtungen als Issue. |
+| `AGENTS.md` (diese Datei) | DE | Agenten, Entwickler | Regeln, Arbeitsweise, Sackgassen. |
+| `docs/charge-reason-codes.md` | DE | Entwickler | Maßgebliche Bit-Tabelle; `ladeGrundBits` im Code spiegelt sie. |
+
+**Sync-Regel:** Wer etwas Sichtbares ändert (Menü, Leiste, Verhalten), zieht im selben Arbeitsschritt nach:
+`strings-en.swift`, `README.md` + `README.en.md` und die Wiki-Seiten `Anleitung` + `Guide`. Ändert sich die
+Bit-Tabelle, ändern sich `docs/charge-reason-codes.md` und `ladeGrundBits` im selben Commit.
+
+Das Wiki ist ein eigenes Git-Repo (`https://github.com/NicWe/stromstatus.wiki.git`), nicht per Pull-Request prüfbar
+und nicht im Clone enthalten. Deshalb steht dort nur Erklärtext für Nutzer – nichts, wovon Code oder Build abhängen.
+
+## Arbeitsweise mit Git und GitHub
+
+- **`main` ist geschützt** (Ruleset): Änderungen nur per Pull-Request, kein Force-Push, kein Löschen. Wer keine
+  Schreibrechte hat, forkt, arbeitet auf einem Branch im Fork und stellt einen Pull-Request gegen `main`.
+- **Ausnahme:** der Maintainer (Admin) – und Agenten in seinem Auftrag – dürfen direkt nach `main` pushen. Nur für
+  kleine Änderungen, die lokal die Prüfungen unter [Testen](#testen) bestanden haben. Größeres über einen Branch mit
+  Pull-Request.
+- **CI** (`.github/workflows/check.yml`, macOS): kompiliert mit `-warnings-as-errors`, führt `--i18n-check` und einen
+  Rauchtest (`--print` de/en, `--charge-reason`) aus. Muss vor dem Merge grün sein. Der Rauchtest läuft ohne Akku und
+  SMC – er prüft also Regel 6.
+- **Commits:** Nachrichten auf Englisch (öffentliches Projekt), keine privaten E-Mail-Adressen als Autor – die
+  GitHub-noreply-Adresse verwenden. Keine Secrets, keine Beobachtungsdaten mit Zeitstempeln einzelner Macs (die bleiben
+  privat beim Maintainer; in die Doku nur verallgemeinert).
+
+## Testen
+
+Es gibt keine Unit-Tests; die Hardware ist der Test. Vor einem Commit:
 
 ```bash
-swiftc -O -o /tmp/stromstatus stromstatus.swift strings-en.swift   # must compile without warnings worth noting
-/tmp/stromstatus --i18n-check .                                    # must be clean
-/tmp/stromstatus --print                                           # German (if system is German)
-STROMSTATUS_LANG=en /tmp/stromstatus --print                       # English
+swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-en.swift
+/tmp/stromstatus --i18n-check .                    # muss ohne Befund sein
+/tmp/stromstatus --print                           # Deutsch (bei deutschem System)
+STROMSTATUS_LANG=en /tmp/stromstatus --print       # Englisch
 /tmp/stromstatus --charge-reason
 ```
 
-Then `./install.sh` and look at the menu bar and every submenu in both languages. Things that are only testable live
-(ask the user): energy modes incl. High Power, Stay awake with/without display, charge limit / Optimized Charging /
-full / power bank, lid-closed sleep toggle.
+Dann `./install.sh` und Menüleiste plus jedes Untermenü in beiden Sprachen ansehen (laufende Instanz auf Englisch:
+`launchctl setenv STROMSTATUS_LANG en && launchctl kickstart -k gui/$(id -u)/io.github.nicwe.stromstatus`, zurück mit
+`launchctl unsetenv STROMSTATUS_LANG` und erneutem `kickstart -k`). Nur live prüfbar (Nutzer fragen): Energiemodi inkl.
+Hohe Leistung, Wach bleiben mit/ohne Bildschirm, Ladegrenze / Optimiertes Laden / voll / Powerbank, Schlafsperre bei
+zugeklapptem Deckel.
 
-## What did NOT work (don't try again without new evidence)
+## Was NICHT funktioniert hat (nicht ohne neue Belege wieder versuchen)
 
-- **Battery power from the battery gauge** (`InstantAmperage × Voltage`): lags by 30 s and more, showed −66 W while
-  34 W came in and macOS said "charging". Battery power is therefore `PDTR − PSTR`; the gauge value is only shown in
-  the menu for comparison.
-- **SMC `PPBR` as battery power:** stays at ~0.6 W regardless of load.
-- **SMC `PCPC`/`PCPG`** (CPU/GPU, used by other tools on older Macs): do not exist on M5 Pro.
-- **IOReport CPU channels** in the "Energy Model" group: stay at 0 on M5 Pro → CPU = `PHPC − GPU`. `PHPC` already
-  contains the GPU (adding both would exceed system power).
-- **`PHPC` on M4 (MacBook Air):** exists but stays at ~0 W → fall back to `PHPS` when `PHPC` < 0.1 W.
-- **GPU energy as 1-second values:** the counter updates in bursts (3–66 W at constant load) → 10-second average.
-- **IOPS "Optimized Battery Charging" state:** never reported; the real source is the powerd policy plist
-  (`ChargeCtrlPolicy`, `reason = optimizedChargeLimit | manualChargeLimit`, `soclimit`, `drain`), only valid when its
-  `bootSessionUUID` matches `kern.bootsessionuuid`.
-- **Battery temperature / `PermanentFailureStatus` on `AppleSmartBattery`:** on M5 Pro they only exist one level
-  deeper in the child `AppleSmartBatteryPack` (`BatteryData`). Older models have them directly. Read both.
-- **`ChargerInhibitReason`** is only complete in `AppleChargerData` (`ChargerData`), not in the battery's copy.
-- **`AvgTimeToEmpty/Full`:** 65535 means "unknown", not 45 days.
-- **IOPS `BatteryHealth`:** absent on MacBook Pro M5 → health comes from IORegistry.
-- **Disabled `NSMenuItem`s for info lines:** macOS draws them too pale even with custom colours → info lines are
-  custom views in full text colour.
-- **SF Symbol as app icon:** licence violation, removed.
-- **Top-level code in `stromstatus.swift`:** with two source files, `swiftc` only allows top-level statements in a
-  file named `main.swift` → the entry point is `@main enum Start` at the end of `stromstatus.swift`.
+- **Akkuleistung aus dem Akkuchip** (`InstantAmperage × Voltage`): hinkt 30 s und mehr hinterher, zeigte −66 W,
+  während 34 W hereinkamen und macOS „lädt“ meldete. Akkuleistung ist daher `PDTR − PSTR`; der Akkuchip-Wert steht
+  nur zum Vergleich im Menü.
+- **SMC `PPBR` als Akkuleistung:** bleibt lastunabhängig bei ~0,6 W.
+- **SMC `PCPC`/`PCPG`** (CPU/GPU, von anderen Tools auf älteren Macs genutzt): gibt es auf dem M5 Pro nicht.
+- **IOReport-CPU-Kanäle** in der Gruppe „Energy Model“: bleiben auf dem M5 Pro bei 0 → CPU = `PHPC − GPU`. `PHPC`
+  enthält die GPU bereits (beides addiert läge über der Systemleistung).
+- **`PHPC` auf dem M4 (MacBook Air):** existiert, bleibt aber bei ~0 W → Ersatz `PHPS`, wenn `PHPC` < 0,1 W.
+- **GPU-Energie als 1-s-Werte:** der Zähler springt in Schüben (3–66 W bei konstanter Last) → Mittel über 10 s.
+- **IOPS-Zustand „Optimized Battery Charging“:** nie gemeldet; die echte Quelle ist die powerd-Regeldatei
+  (`ChargeCtrlPolicy`, `reason`, `soclimit`, `drain`), nur gültig, wenn ihre `bootSessionUUID` zu
+  `kern.bootsessionuuid` passt. Bekannte `reason`-Werte: `manualChargeLimit`, `optimizedChargeLimit`,
+  `optimizedBatteryCharging`.
+- **Akkutemperatur / `PermanentFailureStatus` am `AppleSmartBattery`:** auf dem M5 Pro nur eine Ebene tiefer im Kind
+  `AppleSmartBatteryPack` (`BatteryData`). Ältere Modelle haben sie direkt. Beides lesen.
+- **`ChargerInhibitReason`** ist nur in `AppleChargerData` (`ChargerData`) vollständig, nicht in der Kopie am Akku.
+- **`AvgTimeToEmpty/Full`:** 65535 heißt „unbekannt“, nicht 45 Tage.
+- **IOPS `BatteryHealth`:** fehlt auf dem MacBook Pro M5 → Zustand kommt aus der IORegistry.
+- **`NotChargingReason` als Quelle für „am Netz / auf Akku“:** das Register hinkt nach dem Abstecken bis zu Minuten
+  hinterher → Netzstatus immer aus `ExternalConnected`.
+- **Deaktivierte `NSMenuItem`s als Infozeilen:** macOS zeichnet sie zu blass, auch mit eigener Farbe → Infozeilen sind
+  eigene Views in voller Textfarbe.
+- **SF Symbol als App-Icon:** Lizenzverstoß, entfernt.
+- **Top-Level-Code in `stromstatus.swift`:** mit zwei Quelldateien erlaubt `swiftc` Top-Level-Anweisungen nur in einer
+  Datei namens `main.swift` → Einstieg ist `@main enum Start` am Ende von `stromstatus.swift`.
+- **Lokale `README.md` aus dem Menü öffnen:** macOS öffnet sie im Texteditor; der Anker `#readme` auf der Projektseite
+  springt nicht mehr → der Menüpunkt öffnet die Wiki-Seite.
 
-## Open questions / ideas (not promises)
+## Offene Fragen / Ideen (keine Versprechen)
 
-- More charge-reason bits (`NotChargingReason`, `ChargerInhibitReason`) — collect via the charge-reason log; the
-  current state of knowledge is [`docs/charge-reason-codes.md`](docs/charge-reason-codes.md). Candidates for the UI
-  once confirmed on another Mac: `ChargerInhibitReason 0x10001000` (drain phase), `NotChargingReason 0x2000`
-  (negotiation at plug-in, currently "suspected").
-- More SMC key variants for other Mac models (M1–M3, Pro/Max/Ultra, desktops).
-- Notarized release build — only if it doesn't break rule 3 in spirit.
-
-## Release status
-
-Before the first public release, these must be done (tick in the PR that does it):
-
-- [x] `strings-en.swift` with all keys (`--i18n-check` clean)
-- [x] `docs/charge-reason-codes.md` (bit table, English)
-- [x] `install.sh` tested (install, reinstall, `remove`)
-- [x] build + `--print` in German and English verified on hardware
-- [x] GitHub repo description and topics set
+- Weitere Ladegrund-Bits (`NotChargingReason`, `ChargerInhibitReason`) über das Ladegrund-Protokoll sammeln; Stand in
+  [`docs/charge-reason-codes.md`](docs/charge-reason-codes.md). Kandidaten für die Anzeige, sobald ein zweiter Mac sie
+  bestätigt: `ChargerInhibitReason 0x10001000` (Entladephase), `NotChargingReason 0x2000` (Aushandlung beim Anstecken,
+  derzeit „vermutet“).
+- Weitere SMC-Schlüssel-Varianten anderer Modelle (M1–M3, Pro/Max/Ultra, Desktops).
+- Notarisierter Release-Build – nur, wenn er Regel 3 nicht dem Sinn nach bricht.
