@@ -20,11 +20,12 @@ jobs:
       - name: Kompilieren (ohne Warnungen)
         run: |
           swiftc --version
-          swiftc -O -warnings-as-errors -o stromstatus stromstatus.swift strings-en.swift
+          swiftc -O -warnings-as-errors -o stromstatus stromstatus.swift strings-*.swift
       - name: Übersetzungen prüfen
         run: ./stromstatus --i18n-check .
-      - name: Rauchtest --print (de/en) und --charge-reason
+      - name: Rauchtest --print (de/en/ary) und --charge-reason
         run: |
           STROMSTATUS_LANG=de ./stromstatus --print
           STROMSTATUS_LANG=en ./stromstatus --print
+          STROMSTATUS_LANG=ary ./stromstatus --print
           ./stromstatus --charge-reason

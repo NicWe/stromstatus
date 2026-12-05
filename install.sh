@@ -33,7 +33,7 @@ esac
 command -v swiftc >/dev/null || { echo "swiftc not found – run: xcode-select --install" >&2; exit 1; }
 mkdir -p "$(dirname "${bin}")" "$(dirname "${plist}")"
 tmp="$(mktemp -d)"; trap 'rm -rf "${tmp}"' EXIT
-swiftc -O -o "${tmp}/stromstatus" "${dir}/stromstatus.swift" "${dir}/strings-en.swift"
+swiftc -O -o "${tmp}/stromstatus" "${dir}/stromstatus.swift" "${dir}"/strings-*.swift
 
 # Übersetzungen prüfen (nur Warnung, Installation läuft weiter)
 "${tmp}/stromstatus" --i18n-check "${dir}" || echo "warning: --i18n-check found problems (see above)" >&2

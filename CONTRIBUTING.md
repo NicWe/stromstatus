@@ -13,7 +13,7 @@ Sackgassen, Testen). Bei größeren Ideen zuerst ein Issue öffnen.
 2. Ändern; vor dem Pull-Request lokal prüfen:
 
    ```bash
-   swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-en.swift
+   swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-*.swift
    /tmp/stromstatus --i18n-check .
    /tmp/stromstatus --print && STROMSTATUS_LANG=en /tmp/stromstatus --print
    ```
@@ -21,8 +21,12 @@ Sackgassen, Testen). Bei größeren Ideen zuerst ein Issue öffnen.
 3. Pull-Request gegen `main` stellen. Direkt nach `main` geht nichts; der automatische Prüflauf (CI) muss grün sein.
    Bei Erst-Beitragenden startet er nach einer Freigabe durch den Maintainer.
 
-Sichtbare Texte immer über `L("…")` auf Deutsch, mit englischer Übersetzung in `strings-en.swift`. Ändert sich etwas
-Sichtbares, bitte `README.md` und `README.en.md` mitpflegen.
+Sichtbare Texte immer über `L("…")` auf Deutsch, mit Übersetzungen in `strings-en.swift` (Englisch) und
+`strings-ary.swift` (Darija; wer kein Darija kann, trägt vorläufig den englischen Text ein und vermerkt das im
+Pull-Request). Ändert sich etwas Sichtbares, bitte alle `README*.md` mitpflegen.
+
+**Darija-Muttersprachler gesucht:** Die Darija-Übersetzung ist ein Entwurf. Korrekturen an `strings-ary.swift` und
+`README.ary.md` sind sehr willkommen – Begriffe und Schreibregeln stehen in [`docs/darija.md`](docs/darija.md).
 
 **Ladegrund beobachtet?** Besonders wertvoll, vor allem von anderen Mac-Modellen: `stromstatus --charge-reason`
 ausführen (oder im Menü „Ladezustand protokollieren …“), die Zeile in ein Issue kopieren und die letzte Spalte ergänzen
@@ -41,7 +45,7 @@ dead ends, testing; written in German, the project's source language). For bigge
 2. Make your change; check locally before opening the pull request:
 
    ```bash
-   swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-en.swift
+   swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-*.swift
    /tmp/stromstatus --i18n-check .
    /tmp/stromstatus --print && STROMSTATUS_LANG=en /tmp/stromstatus --print
    ```
@@ -49,8 +53,12 @@ dead ends, testing; written in German, the project's source language). For bigge
 3. Open a pull request against `main`. Nothing goes to `main` directly; the automatic check (CI) must pass. For
    first-time contributors it starts once the maintainer approves it.
 
-User-visible texts always go through `L("…")` in German, with the English translation in `strings-en.swift`. If you
-change something visible, please update `README.md` and `README.en.md` too.
+User-visible texts always go through `L("…")` in German, with translations in `strings-en.swift` (English) and
+`strings-ary.swift` (Moroccan Darija; if you don't speak Darija, put the English text there for now and mention it in
+the pull request). If you change something visible, please update all `README*.md` files too.
+
+**Darija native speakers wanted:** the Darija translation is a draft. Corrections to `strings-ary.swift` and
+`README.ary.md` are very welcome — terms and spelling rules are in [`docs/darija.md`](docs/darija.md).
 
 **Observed a charge reason?** Especially valuable from other Mac models: run `stromstatus --charge-reason` (or use
 "Log charge state …" in the menu), paste the row into an issue and fill in the last column (settings in System Settings

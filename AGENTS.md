@@ -14,8 +14,8 @@ Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 
 ## Gestaltungsregeln (bitte einhalten)
 
-1. **Eine Swift-Datei** (`stromstatus.swift`) plus Übersetzungstabelle (`strings-en.swift`). Kein Xcode-Projekt,
-   keine Swift-Pakete, keine Fremdabhängigkeiten. Bauen = `swiftc -O stromstatus.swift strings-en.swift`.
+1. **Eine Swift-Datei** (`stromstatus.swift`) plus je Sprache eine Übersetzungstabelle (`strings-<code>.swift`). Kein
+   Xcode-Projekt, keine Swift-Pakete, keine Fremdabhängigkeiten. Bauen = `swiftc -O stromstatus.swift strings-*.swift`.
 2. **Nur lesen, kein Root.** Die App liest SMC, IORegistry, IOReport und Einstellungsdateien. Sie schreibt nur ihre
    eigene, befristete Energie-Zusicherung („Wach bleiben“) und – nur auf ausdrücklichen Klick – `pmset disablesleep`
    über den Passwortdialog von macOS (`do shell script … with administrator privileges`). Nie einen privilegierten
@@ -23,13 +23,18 @@ Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 3. **Kein Netz, keine Telemetrie, kein Auto-Update.** Nutzer kompilieren, was sie lesen können. (Ein Link, den der
    Browser auf Klick öffnet, ist kein Netzverkehr der App.)
 4. **Deutsch ist die Quellsprache der Oberfläche.** Jeder sichtbare Text läuft über `L("deutscher Text")` oder
-   `L("Text mit %@", wert)` (`String(format:)`). Der deutsche Text *ist* der Schlüssel; Englisch steht in
-   `strings-en.swift` als `let englisch: [String: String]`. Dabei:
+   `L("Text mit %@", wert)` (`String(format:)`). Der deutsche Text *ist* der Schlüssel. Übersetzungen:
+   `strings-en.swift` (`englisch`) und `strings-ary.swift` (`darija`, marokkanisches Darija in arabischer Schrift,
+   **Entwurf** – Begriffe nach dem Glossar in [`docs/darija.md`](docs/darija.md)). Neue Sprache: Datei
+   `strings-<code>.swift`, Eintrag in `uebersetzungen` und in `enum Sprache`. Dabei:
    - keine String-Interpolation in `L("…")`-Schlüsseln – `%@`/`%d` und Argumente verwenden;
    - ein echtes Prozentzeichen in einem Format-Schlüssel ist `%%`;
-   - nach Textänderungen `./stromstatus --i18n-check .` – meldet fehlende, verwaiste und interpolierte Schlüssel und
-     muss vor jedem Commit ohne Befund sein;
-   - eine fehlende Übersetzung fällt auf Deutsch zurück (nie Absturz), gilt aber als Fehler.
+   - nach Textänderungen `./stromstatus --i18n-check .` – meldet je Sprache fehlende, verwaiste und interpolierte
+     Schlüssel sowie abweichende Platzhalter und muss vor jedem Commit ohne Befund sein;
+   - eine fehlende Übersetzung fällt zurück (Darija → Englisch → Deutsch, nie Absturz), gilt aber als Fehler;
+   - Darija läuft von rechts nach links: Menüs und Infozeilen werden gespiegelt (`rtl`), die Leiste mit den Zahlen
+     nicht. Zahlwort-Kongruenz vermeiden (Zahl hinter Doppelpunkt oder Einheit wie „min“), Adjektive passend zum
+     Bezugswort (الباطري ist weiblich).
 5. **Sprache der Dateien** – Grundsatz: *was Nutzer lesen, zweisprachig; was Agenten und Entwickler lesen, deutsch.*
    Siehe [Doku-Landkarte](#doku-landkarte). Kommentare und Bezeichner im Code sind deutsch.
 6. **Sanft scheitern:** ein fehlender SMC-Schlüssel oder eine fehlende IORegistry-Eigenschaft zeigt „–“, nie einen
@@ -44,14 +49,15 @@ Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 
 | Wo | Sprache | Für wen | Inhalt |
 |---|---|---|---|
-| `README.md` / `README.en.md` | DE / EN | Besucher | Kurz: was, Leiste, Sicherheit, Installation, Links. Beide inhaltsgleich halten. |
-| Wiki `Anleitung` / `Guide` | DE / EN | Nutzer | Ausführlich: jede Menüzeile, Untermenüs, FAQ. Der Menüpunkt „Ausführliche Anleitung“ öffnet die Seite in der UI-Sprache. |
+| `README.md` / `README.en.md` / `README.ary.md` | DE / EN / Darija | Besucher | Kurz: was, warum, Leiste, Sicherheit, Installation, Links. Alle inhaltsgleich halten. |
+| Wiki `Anleitung` / `Guide` / `Darija` | DE / EN / Darija | Nutzer | Ausführlich: jede Menüzeile, Untermenüs, FAQ, Bildschirmfotos. Der Menüpunkt „Ausführliche Anleitung“ öffnet die Seite in der UI-Sprache. |
 | `CONTRIBUTING.md` | DE + EN | Beitragende | Fork → Branch → Pull-Request, Ladegrund-Beobachtungen als Issue. |
 | `AGENTS.md` (diese Datei) | DE | Agenten, Entwickler | Regeln, Arbeitsweise, Sackgassen. |
 | `docs/charge-reason-codes.md` | DE | Entwickler | Maßgebliche Bit-Tabelle; `ladeGrundBits` im Code spiegelt sie. |
+| `docs/darija.md` | DE + Darija | Übersetzer | Glossar und Schreibregeln für `strings-ary.swift`. |
 
 **Sync-Regel:** Wer etwas Sichtbares ändert (Menü, Leiste, Verhalten), zieht im selben Arbeitsschritt nach:
-`strings-en.swift`, `README.md` + `README.en.md` und die Wiki-Seiten `Anleitung` + `Guide`. Ändert sich die
+alle `strings-*.swift`, alle `README*.md` und die Wiki-Seiten `Anleitung`, `Guide`, `Darija`. Ändert sich die
 Bit-Tabelle, ändern sich `docs/charge-reason-codes.md` und `ladeGrundBits` im selben Commit.
 
 Das Wiki ist ein eigenes Git-Repo (`https://github.com/NicWe/stromstatus.wiki.git`), nicht per Pull-Request prüfbar
@@ -76,15 +82,16 @@ und nicht im Clone enthalten. Deshalb steht dort nur Erklärtext für Nutzer –
 Es gibt keine Unit-Tests; die Hardware ist der Test. Vor einem Commit:
 
 ```bash
-swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-en.swift
+swiftc -O -warnings-as-errors -o /tmp/stromstatus stromstatus.swift strings-*.swift
 /tmp/stromstatus --i18n-check .                    # muss ohne Befund sein
 /tmp/stromstatus --print                           # Deutsch (bei deutschem System)
 STROMSTATUS_LANG=en /tmp/stromstatus --print       # Englisch
+STROMSTATUS_LANG=ary /tmp/stromstatus --print      # Darija
 /tmp/stromstatus --charge-reason
 ```
 
-Dann `./install.sh` und Menüleiste plus jedes Untermenü in beiden Sprachen ansehen (laufende Instanz auf Englisch:
-`launchctl setenv STROMSTATUS_LANG en && launchctl kickstart -k gui/$(id -u)/io.github.nicwe.stromstatus`, zurück mit
+Dann `./install.sh` und Menüleiste plus jedes Untermenü in jeder Sprache ansehen (laufende Instanz z. B. auf Darija:
+`launchctl setenv STROMSTATUS_LANG ary && launchctl kickstart -k gui/$(id -u)/io.github.nicwe.stromstatus`, zurück mit
 `launchctl unsetenv STROMSTATUS_LANG` und erneutem `kickstart -k`). Nur live prüfbar (Nutzer fragen): Energiemodi inkl.
 Hohe Leistung, Wach bleiben mit/ohne Bildschirm, Ladegrenze / Optimiertes Laden / voll / Powerbank, Schlafsperre bei
 zugeklapptem Deckel.

@@ -2,7 +2,7 @@
 
 <img src="assets/icon-1024.png" alt="Stromstatus icon" width="128" align="right">
 
-[Deutsch](README.md) · **English**
+[Deutsch](README.md) · **English** · [الدارجة](README.ary.md)
 
 **Your Mac's power draw at a glance — right in the menu bar, no clicking required.**
 
@@ -26,6 +26,12 @@ and *why* macOS is (not) charging, battery health and temperature, sleep setting
 macOS tells you a percentage and "charging" — but not that your 140 W charger only delivers 34 W because the cable
 negotiated a 36 W contract; that the battery is *intentionally* draining to 80 % because of Optimized Charging; or that
 a cheap power bank's voltage sags below the USB-PD tolerance. Stromstatus makes those things visible.
+
+**Smart charging** is especially misleading when troubleshooting: you try a new charging setup — another charger, a
+new cable, a power bank, the socket on a train — and suddenly the Mac draws just one watt. You immediately suspect the
+source, the charger or the cable. In fact macOS (charge limit or Optimized Charging) has simply decided on its own not
+to charge right now — and doesn't say so clearly anywhere. Stromstatus then shows ⏸ on the battery and the reason in
+the menu, e.g. "paused – 80 % reached (Optimized Charging)".
 
 ## The menu bar
 
