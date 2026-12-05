@@ -10,7 +10,8 @@
 //   IOReport „Energy Model“ → GPU Energy · AppleSmartBattery / AppleSmartBatteryPack / AppleChargerData (IORegistry)
 //   powerd-Laderegeln (/Library/Preferences/com.apple.powerd.charging.plist) · pmset -g custom · sysctl · ProcessInfo
 //
-// Sprache: Deutsch ist führend. Alle sichtbaren Texte laufen über L(…); Englisch steht in strings-en.swift.
+// Sprache: Deutsch ist führend. Alle sichtbaren Texte laufen über L(…); Übersetzungen in strings-<code>.swift
+// (en Englisch, ary marokkanisches Darija).
 // Prüfen: ./stromstatus --i18n-check .   Bauen/Installieren: ./install.sh   (siehe README.md, AGENTS.md)
 
 import AppKit
@@ -20,15 +21,36 @@ import IOKit.pwr_mgt
 
 // MARK: - Sprache
 
-/// UI-Sprache: Deutsch, wenn die bevorzugte Systemsprache Deutsch ist, sonst Englisch.
-/// Zum Testen überschreibbar: STROMSTATUS_LANG=en|de (oder `-AppleLanguages '(en)'`).
-let deutsch: Bool = {
-    if let s = ProcessInfo.processInfo.environment["STROMSTATUS_LANG"] { return s.hasPrefix("de") }
-    return (Locale.preferredLanguages.first ?? "en").hasPrefix("de")
+/// UI-Sprache: Deutsch (de), Englisch (en) oder marokkanisches Darija (ary, arabische Schrift, von rechts nach links).
+/// Automatisch aus der bevorzugten Systemsprache: Deutsch → de; Arabisch mit Region Marokko (ar-MA) → ary – andere
+/// arabische Varianten bekommen Englisch, nicht den marokkanischen Dialekt; alles andere → en.
+/// Zum Testen überschreibbar: STROMSTATUS_LANG=de|en|ary.
+enum Sprache { case de, en, ary }
+let sprache: Sprache = {
+    if let s = ProcessInfo.processInfo.environment["STROMSTATUS_LANG"]?.lowercased() {
+        return s.hasPrefix("de") ? .de : (s.hasPrefix("ar") ? .ary : .en)
+    }
+    let l = Locale(identifier: Locale.preferredLanguages.first ?? "en")
+    let region = l.region?.identifier ?? Locale.current.region?.identifier
+    switch l.language.languageCode?.identifier {
+    case "de": return .de
+    case "ary": return .ary
+    case "ar" where region == "MA": return .ary
+    default: return .en
+    }
 }()
+let deutsch = sprache == .de
+/// Darija läuft von rechts nach links: Menüs und Infozeilen werden gespiegelt (die Leiste mit Zahlen bleibt).
+let rtl = sprache == .ary
 
-/// Text übersetzen: Schlüssel ist der deutsche Text. Fehlt die Übersetzung, bleibt es deutsch (nie kaputt).
-func L(_ de: String) -> String { deutsch ? de : (englisch[de] ?? de) }
+/// Text übersetzen: Schlüssel ist der deutsche Text. Fehlt eine Übersetzung, Ersatz Englisch, dann Deutsch (nie kaputt).
+func L(_ de: String) -> String {
+    switch sprache {
+    case .de: return de
+    case .en: return englisch[de] ?? de
+    case .ary: return darija[de] ?? englisch[de] ?? de
+    }
+}
 /// Mit Platzhaltern (%@, Werte vorher als Text formatieren; ein Prozentzeichen im Text als %% schreiben).
 func L(_ de: String, _ werte: CVarArg...) -> String { String(format: L(de), arguments: werte) }
 
@@ -451,13 +473,14 @@ func schlafZeilen(_ pm: [String: String] = pmsetWerte()) -> [String] {
 func num(_ v: Double?, _ digits: Int = 0) -> String {
     guard let v else { return "–" }
     let s = String(format: "%.\(digits)f", v)
-    return deutsch ? s.replacingOccurrences(of: ".", with: ",") : s
+    return sprache == .en ? s : s.replacingOccurrences(of: ".", with: ",")   // Marokko: Komma wie Deutsch
 }
 func volt(_ mv: Int64?) -> String { num(mv.map { Double($0) / 1000 }, 2) + " V" }
 func amp(_ ma: Int64?) -> String { num(ma.map { Double($0) / 1000 }, 2) + " A" }
 let datum: DateFormatter = {
+    // Darija: Ziffern 0–9 wie in Marokko üblich (en_US_POSIX erzwingt sie), Tag/Monat numerisch
     let f = DateFormatter(); f.locale = Locale(identifier: deutsch ? "de_DE" : "en_US_POSIX")
-    f.dateFormat = deutsch ? "dd.MM. HH:mm" : "MMM d, HH:mm"; return f
+    f.dateFormat = [Sprache.de: "dd.MM. HH:mm", .en: "MMM d, HH:mm", .ary: "dd/MM HH:mm"][sprache]; return f
 }()
 let uhrzeit: DateFormatter = { let f = DateFormatter(); f.dateFormat = "HH:mm"; return f }()
 /// Minuten kompakt: 388 → „6 h 28 min“.
@@ -646,12 +669,13 @@ func leistenBild(_ segs: [Segment], font: NSFont) -> NSImage {
 final class Zeile: NSView {
     private let label = NSTextField(labelWithString: "")
     private let bild = NSImageView()
-    private var letzter = "\u{0}"
+    private var letzter = "\u{0}", mitBild = false
     init(fett: Bool = false) {
         super.init(frame: NSRect(x: 0, y: 0, width: 200, height: fett ? 20 : 19))
         label.font = fett ? NSFont.boldSystemFont(ofSize: NSFont.smallSystemFontSize) : NSFont.menuFont(ofSize: 0)
         label.textColor = .labelColor
         label.lineBreakMode = .byClipping
+        if rtl { label.baseWritingDirection = .rightToLeft; label.alignment = .right }
         bild.contentTintColor = .labelColor
         bild.imageScaling = .scaleProportionallyDown
         bild.isHidden = true
@@ -666,20 +690,30 @@ final class Zeile: NSView {
         let (sym, text) = zerlege(t)
         label.stringValue = text
         label.sizeToFit()
-        var x: CGFloat = 14
         if let sym, let img = NSImage(systemSymbolName: sym, accessibilityDescription: nil)?
             .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .regular)) {
             bild.image = img
-            bild.frame = NSRect(x: x, y: ((frame.height - 16) / 2).rounded(), width: 22, height: 16)
-            bild.isHidden = false
-            x += 26
+            mitBild = true
         } else {
-            bild.isHidden = true
+            mitBild = false
         }
-        label.setFrameOrigin(NSPoint(x: x, y: ((frame.height - label.frame.height) / 2).rounded()))
-        let breite = x + label.frame.width + 14
+        bild.isHidden = !mitBild
+        let breite = 14 + (mitBild ? 26 : 0) + label.frame.width + 14
         if frame.width < breite { setFrameSize(NSSize(width: breite, height: frame.height)) }
+        anordnen()
     }
+    /// Symbol und Text platzieren – bei Darija von rechts. Auch nach jeder Breitenänderung durch das Menü.
+    private func anordnen() {
+        let w = bounds.width
+        var x: CGFloat = 14
+        if mitBild {
+            bild.frame = NSRect(x: rtl ? w - x - 22 : x, y: ((bounds.height - 16) / 2).rounded(), width: 22, height: 16)
+            x += 26
+        }
+        label.setFrameOrigin(NSPoint(x: rtl ? w - x - label.frame.width : x,
+                                     y: ((bounds.height - label.frame.height) / 2).rounded()))
+    }
+    override func resizeSubviews(withOldSize alt: NSSize) { super.resizeSubviews(withOldSize: alt); anordnen() }
 }
 func zeilenItem(_ t: String, fett: Bool = false) -> NSMenuItem {
     let z = Zeile(fett: fett); z.setze(t)
@@ -775,6 +809,7 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         erklaerItem.title = L("Erklärung der Anzeige")
         erklaerItem.image = NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: nil)
         erklaerItem.submenu = erk
+        for m in [menu, sub, wach, erk] { m.userInterfaceLayoutDirection = rtl ? .rightToLeft : .leftToRight }
         tick()
         // .common: auch bei geöffnetem Menü weiter aktualisieren
         let t = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.tick() }
@@ -961,11 +996,12 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         NSApp.orderFrontStandardAboutPanel(options: opt)
     }
 
-    /// Ausführliche Anleitung im Wiki, passend zur UI-Sprache (Seiten „Anleitung“ und „Guide“, siehe AGENTS.md →
+    /// Ausführliche Anleitung im Wiki, passend zur UI-Sprache (Seiten „Anleitung“, „Guide“, „Darija“, siehe AGENTS.md →
     /// Doku-Landkarte). Die lokale README.md öffnete macOS im Texteditor – unschön.
     /// Kein Netzverkehr der App selbst: nur ein Link, den der Browser auf Klick öffnet.
     @objc private func anleitungOeffnen() {
-        if let url = URL(string: Bauinfo.projektseite + (deutsch ? "/wiki/Anleitung" : "/wiki/Guide")) {
+        let seite = [Sprache.de: "Anleitung", .en: "Guide", .ary: "Darija"][sprache] ?? "Guide"
+        if let url = URL(string: Bauinfo.projektseite + "/wiki/" + seite) {
             NSWorkspace.shared.open(url)
         }
     }
@@ -1151,12 +1187,24 @@ func ladegrundProtokollieren(_ zeile: String, quelle: String, roh: String) {
 
 // MARK: - Übersetzungsprüfung
 
-/// `stromstatus --i18n-check <Quellordner>`: findet Texte in L(…) ohne englische Übersetzung, verwaiste Einträge in
-/// strings-en.swift und Schlüssel mit Interpolation „\(“ (wären nie übersetzbar). Rückgabe 1 bei Befund.
+/// Übersetzungstabellen (je Sprache eine Datei strings-<code>.swift). Neue Sprache: hier eintragen.
+let uebersetzungen: [(code: String, tabelle: [String: String])] = [("en", englisch), ("ary", darija)]
+
+/// Platzhalter eines Format-Texts als sortierte Liste („%1$@“ zählt wie „%@“) – Übersetzung und Original müssen
+/// dieselben haben, sonst stürzt String(format:) ab oder zeigt falsche Werte.
+func platzhalter(_ t: String) -> [String] {
+    let m = try! NSRegularExpression(pattern: #"%(?:\d+\$)?(@|d|ld|%)"#)
+    return m.matches(in: t, range: NSRange(t.startIndex..., in: t)).compactMap { r in
+        Range(r.range(at: 1), in: t).map { "%" + t[$0] } }.sorted()
+}
+
+/// `stromstatus --i18n-check <Quellordner>`: findet je Übersetzungstabelle Texte in L(…) ohne Übersetzung, verwaiste
+/// Einträge und abweichende Platzhalter, dazu Schlüssel mit Interpolation „\(“ (wären nie übersetzbar).
+/// Rückgabe 1 bei Befund (verwaiste Einträge sind nur ein Hinweis).
 func i18nPruefen(_ ordner: String) -> Int32 {
     let fm = FileManager.default
     let dateien = ((try? fm.contentsOfDirectory(atPath: ordner)) ?? [])
-        .filter { $0.hasSuffix(".swift") && $0 != "strings-en.swift" }
+        .filter { $0.hasSuffix(".swift") && !$0.hasPrefix("strings-") }
     let muster = try! NSRegularExpression(pattern: #"\bL\("((?:[^"\\]|\\.)*)""#)
     var schluessel = Set<String>(), interpoliert: [String] = []
     for d in dateien {
@@ -1171,18 +1219,26 @@ func i18nPruefen(_ ordner: String) -> Int32 {
     }
     // Bit-Namen der Ladechip-Tabelle laufen über L(e.name) – sie gehören dazu
     ladeGrundBits.forEach { schluessel.insert($0.name) }
-    let fehlen = schluessel.subtracting(englisch.keys).sorted()
-    let verwaist = Set(englisch.keys).subtracting(schluessel).sorted()
-    fehlen.forEach { print("fehlt (missing):     \($0)") }
-    verwaist.forEach { print("verwaist (orphaned): \($0)") }
+    var befund = !interpoliert.isEmpty, summe: [String] = []
+    for (code, tabelle) in uebersetzungen {
+        let fehlen = schluessel.subtracting(tabelle.keys).sorted()
+        let verwaist = Set(tabelle.keys).subtracting(schluessel).sorted()
+        let falsch = tabelle.filter { schluessel.contains($0.key) && platzhalter($0.key) != platzhalter($0.value) }
+            .keys.sorted()
+        fehlen.forEach { print("[\(code)] fehlt (missing):     \($0)") }
+        verwaist.forEach { print("[\(code)] verwaist (orphaned): \($0)") }
+        falsch.forEach { print("[\(code)] Platzhalter weichen ab (placeholder mismatch): \($0)") }
+        if !fehlen.isEmpty || !falsch.isEmpty { befund = true }
+        summe.append("\(code): \(fehlen.count) fehlen, \(verwaist.count) verwaist, \(falsch.count) Platzhalter")
+    }
     interpoliert.forEach { print("Interpolation im Schlüssel (interpolated key): \($0)") }
-    print("\(schluessel.count) Texte, \(fehlen.count) ohne Übersetzung, \(verwaist.count) verwaist, \(interpoliert.count) interpoliert")
-    return fehlen.isEmpty && interpoliert.isEmpty ? 0 : 1
+    print("\(schluessel.count) Texte · " + summe.joined(separator: " · ") + " · \(interpoliert.count) interpoliert")
+    return befund ? 1 : 0
 }
 
 // MARK: - Kommandozeile und Start
 
-/// Einstieg. Mit zwei Quelldateien (stromstatus.swift + strings-en.swift) ist Top-Level-Code nur in main.swift
+/// Einstieg. Mit mehreren Quelldateien (stromstatus.swift + strings-*.swift) ist Top-Level-Code nur in main.swift
 /// erlaubt – daher @main statt Skript-Stil.
 @main
 enum Start {

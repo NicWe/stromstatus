@@ -2,7 +2,7 @@
 
 <img src="assets/icon-1024.png" alt="Stromstatus-Icon" width="128" align="right">
 
-**Deutsch** · [English](README.en.md)
+**Deutsch** · [English](README.en.md) · [الدارجة](README.ary.md)
 
 **Die Leistungsaufnahme deines Macs auf einen Blick – direkt in der Menüleiste, ohne Klick.**
 
@@ -26,6 +26,12 @@ Akkuzustand und -temperatur, Schlafeinstellungen und mehr.
 macOS zeigt einen Prozentwert und „Wird geladen“ – aber nicht, dass dein 140-W-Netzteil nur 34 W liefert, weil das
 Kabel einen 36-W-Vertrag ausgehandelt hat; dass sich der Akku *gewollt* auf 80 % entlädt, weil Optimiertes Laden greift;
 oder dass die Spannung einer billigen Powerbank unter die USB-PD-Toleranz sackt. Stromstatus macht das sichtbar.
+
+Besonders irreführend ist das **intelligente Laden** bei der Fehlersuche: Man probiert ein neues Ladeumfeld aus –
+anderes Netzteil, neues Kabel, Powerbank, Steckdose im Zug – und plötzlich zieht der Mac nur noch ein Watt. Verdächtig
+sind sofort Quelle, Netzteil oder Kabel. Tatsächlich hat macOS (Ladegrenze oder Optimiertes Laden) nur für sich
+beschlossen, gerade nicht laden zu wollen – und sagt das nirgends deutlich. Stromstatus zeigt dann ⏸ am Akku und im
+Menü den Grund, zum Beispiel „pausiert – 80 % erreicht (Optimiertes Laden)“.
 
 ## Die Leiste
 
