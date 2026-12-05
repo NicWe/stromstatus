@@ -43,7 +43,8 @@ Menü den Grund, zum Beispiel „pausiert – 80 % erreicht (Optimiertes Laden)�
 | 🔋 ↓6 ⏸ | Netzteil dran, aber macOS **entlädt gewollt** bis zur Grenze (z. B. Optimiertes Laden 100 → 80 %). Kein Netzteilproblem. |
 | 🔋 ⚠︎ | Mit dem Akku stimmt etwas nicht – Details im Menü. |
 | ☕ (vorn) | **Wach bleiben** ist an – der Mac schläft im Leerlauf nicht. |
-| Σ | System gesamt. |
+| Σ | System gesamt (enthält CPU, GPU und USB-Geräte). |
+| Stecker | USB-Geräte, die der Mac mit Strom versorgt (z. B. ein iPhone, das lädt) – erst ab 3 W sichtbar. |
 | CPU-Chip | CPU (Paketleistung minus GPU). |
 | Würfel | GPU, Mittel über 10 Sekunden. |
 | ⚠︎ (vorn) | Netzteilspannung lag in der letzten Minute unter 95 % des Vertrags (bei > 1 A) – außerhalb der USB-PD-Toleranz. |
@@ -84,8 +85,8 @@ STROMSTATUS_LANG=en stromstatus --print   # Sprache erzwingen (en oder de)
 
 ## Was Stromstatus liest – und was es ändert
 
-Alles wird ohne Root-Rechte gelesen: SMC-Schlüssel (Kabel, System, CPU+GPU), IOReport (GPU-Energie), IORegistry (Akku,
-Netzteil-Vertrag, Ladegrund-Codes), die Laderegeln von powerd, `pmset`, `sysctl`. Fehlt auf einem Modell ein Wert,
+Alles wird ohne Root-Rechte gelesen: SMC-Schlüssel (Kabel, System, CPU+GPU, USB-C-Ports), IOReport (GPU-Energie), IORegistry
+(Akku, Netzteil-Vertrag, Ladegrund-Codes, USB-Geräte), die Laderegeln von powerd, `pmset`, `sysctl`. Fehlt auf einem Modell ein Wert,
 steht dort „–“. Einzelheiten in der [Anleitung](https://github.com/NicWe/stromstatus/wiki/Anleitung#wie-es-funktioniert).
 
 Stromstatus ändert nur zweierlei: seine eigene, befristete „Wach bleiben“-Zusicherung – und, nur wenn du klickst und

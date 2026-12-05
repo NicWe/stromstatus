@@ -8,6 +8,8 @@
 let darija: [String: String] = [
     "  (CPU+GPU %@ W abzüglich GPU)":
         "  (CPU+GPU %@ W ناقص GPU)",
+    "  (davon USB-Geräte %@ W)":
+        "  (منها أجهزة USB: %@ W)",
     "  von %@ W Nennleistung":
         "  من أصل %@ W",
     " (%@ %% des Vertrags)":
@@ -16,6 +18,8 @@ let darija: [String: String] = [
         " (الشارجور %@ W)",
     " (warm – Laden kann pausieren)":
         " (دافية – الشحن يقدر يوقف)",
+    " (zugeteilt %@)":
+        " (المخصص: %@)",
     " · Abfall %@ V/A":
         " · هبوط %@ V/A",
     " · entlädt bis zur Grenze, falls darüber":
@@ -36,6 +40,8 @@ let darija: [String: String] = [
         "%@ حتى %@ · غير والغطا محلول",
     "%@, bis du ausschaltest · gilt nur aufgeklappt":
         "%@، حتى تطفيه · غير والغطا محلول",
+    "%@:  %@ W · %@ · %@":
+        "%@:  %@ W · %@ · %@",
     ", voll":
         "، عامرة",
     "1 Stunde":
@@ -226,12 +232,16 @@ let darija: [String: String] = [
         "السيستيم",
     "System (PSTR):      %@":
         "السيستيم (PSTR):    %@",
-    "System gesamt (enthält CPU und GPU)":
-        "السيستيم كامل (فيه CPU و GPU)",
+    "System gesamt (enthält CPU, GPU und USB-Geräte)":
+        "السيستيم كامل (فيه CPU و GPU وأجهزة USB)",
     "System gesamt:  %@ W":
         "السيستيم كامل:  %@ W",
     "Temperatur:  %@":
         "الحرارة:  %@",
+    "USB-Geräte, die der Mac mit Strom versorgt – sichtbar ab 3 W, z. B. wenn ein iPhone lädt":
+        "أجهزة USB اللي كيعطيها الماك الضو – كتبان من 3 W، مثلا ملي كيتشارجا آيفون",
+    "USB-Hub":
+        "موزع USB",
     "Unbegrenzt":
         "بلا حد",
     "Vertrag:  %@ · %@ · max %@":

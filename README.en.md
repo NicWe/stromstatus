@@ -43,7 +43,8 @@ the menu, e.g. "paused – 80 % reached (Optimized Charging)".
 | 🔋 ↓6 ⏸ | Charger connected, but macOS **drains on purpose** down to the limit (e.g. Optimized Charging 100 → 80 %). Not a charger problem. |
 | 🔋 ⚠︎ | Something is off with the battery — details in the menu. |
 | ☕ (front) | **Stay awake** is on — the Mac won't idle-sleep. |
-| Σ | Whole system. |
+| Σ | Whole system (includes CPU, GPU and USB devices). |
+| Connector | USB devices powered by the Mac (e.g. a charging iPhone) — shown from 3 W. |
 | CPU chip | CPU (package power minus GPU). |
 | Cube | GPU, 10-second average. |
 | ⚠︎ (front) | Charger voltage dropped below 95 % of the contract within the last minute (at > 1 A) — outside USB-PD tolerance. |
@@ -83,8 +84,8 @@ STROMSTATUS_LANG=en stromstatus --print   # force the language (en or de)
 
 ## What Stromstatus reads — and what it changes
 
-Everything is read without root privileges: SMC keys (cable, system, CPU+GPU), IOReport (GPU energy), IORegistry
-(battery, charger contract, charge-reason codes), powerd's charge policies, `pmset`, `sysctl`. If a value doesn't exist
+Everything is read without root privileges: SMC keys (cable, system, CPU+GPU, USB-C ports), IOReport (GPU energy), IORegistry
+(battery, charger contract, charge-reason codes, USB devices), powerd's charge policies, `pmset`, `sysctl`. If a value doesn't exist
 on a model, it shows "–". Details in the [guide](https://github.com/NicWe/stromstatus/wiki/Guide#how-it-works).
 
 Stromstatus changes only two things: its own temporary "stay awake" assertion — and, only when you click it and enter

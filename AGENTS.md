@@ -94,7 +94,7 @@ Dann `./install.sh` und Menüleiste plus jedes Untermenü in jeder Sprache anseh
 `launchctl setenv STROMSTATUS_LANG ary && launchctl kickstart -k gui/$(id -u)/io.github.nicwe.stromstatus`, zurück mit
 `launchctl unsetenv STROMSTATUS_LANG` und erneutem `kickstart -k`). Nur live prüfbar (Nutzer fragen): Energiemodi inkl.
 Hohe Leistung, Wach bleiben mit/ohne Bildschirm, Ladegrenze / Optimiertes Laden / voll / Powerbank, Schlafsperre bei
-zugeklapptem Deckel.
+zugeklapptem Deckel, USB-Geräte (iPhone am Mac laden, Dock), Laden über einen USB-C-Port statt MagSafe.
 
 ## Was NICHT funktioniert hat (nicht ohne neue Belege wieder versuchen)
 
@@ -111,6 +111,15 @@ zugeklapptem Deckel.
   (`ChargeCtrlPolicy`, `reason`, `soclimit`, `drain`), nur gültig, wenn ihre `bootSessionUUID` zu
   `kern.bootsessionuuid` passt. Bekannte `reason`-Werte: `manualChargeLimit`, `optimizedChargeLimit`,
   `optimizedBatteryCharging`.
+- **USB-Geräte über Akku- oder Systemwerte:** geht nicht. Die echte Quelle ist SMC `D<n>JV × D<n>JI` (Ausgangsspannung
+  × -strom von USB-C-Port n, n = `PortNumber` von `Port-USB-C@n`; auf dem M5 Pro geprüft, `D<n>VD` bleibt 0). Name und
+  zugeteilter Strom kommen aus der IORegistry-Ebene `IOPort` (Port → Transport USB2/USB3 → `IOUSBHostDevice`,
+  `SOPMfgString`, `UsbPowerSinkAllocation`). `PSTR` enthält diese Leistung bereits (nicht addieren, ~3 W Aufwand des
+  Macs kommen hinzu). Ein ladendes iPhone pendelt nach dem Anstecken ~10 s zwischen 4 und 14 W → stärker glätten.
+  Kein iPhone-Akkustand, keine PDO/RDO ohne Fremdwerkzeug. Lädt der Mac über einen USB-C-Port, ist dessen Messung
+  ungeprüft → Port wird ausgeschlossen (Stromquelle unter „Power In“ oder > 6 V).
+- **`PSTR` gegen `PDTR`:** `PSTR` ist ungefähr `PDTR` der Vorsekunde – die Akkubilanz mischt daher Zeitpunkte und
+  zeigt bei Lastsprüngen kurze Ausreißer; die Glättung dämpft das.
 - **Akkutemperatur / `PermanentFailureStatus` am `AppleSmartBattery`:** auf dem M5 Pro nur eine Ebene tiefer im Kind
   `AppleSmartBatteryPack` (`BatteryData`). Ältere Modelle haben sie direkt. Beides lesen.
 - **`ChargerInhibitReason`** ist nur in `AppleChargerData` (`ChargerData`) vollständig, nicht in der Kopie am Akku.
@@ -132,5 +141,6 @@ zugeklapptem Deckel.
   [`docs/charge-reason-codes.md`](docs/charge-reason-codes.md). Kandidaten für die Anzeige, sobald ein zweiter Mac sie
   bestätigt: `ChargerInhibitReason 0x10001000` (Entladephase), `NotChargingReason 0x2000` (Aushandlung beim Anstecken,
   derzeit „vermutet“).
-- Weitere SMC-Schlüssel-Varianten anderer Modelle (M1–M3, Pro/Max/Ultra, Desktops).
+- Weitere SMC-Schlüssel-Varianten anderer Modelle (M1–M3, Pro/Max/Ultra, Desktops) – auch, ob `D<n>` dort ebenfalls
+  zur `PortNumber` passt.
 - Notarisierter Release-Build – nur, wenn er Regel 3 nicht dem Sinn nach bricht.

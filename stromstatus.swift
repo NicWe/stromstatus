@@ -111,6 +111,9 @@ final class SMC {
         if (c ?? 0) < 0.1, let s = watts("PHPS") { return (s, "PHPS") }
         return (c, "PHPC")
     }
+    /// Ports mit Ausgangsmessung `D<n>JV`/`D<n>JI` – einmal ermittelt, damit fehlende Schlüssel nicht jeden Takt
+    /// erneut abgefragt werden.
+    lazy var ausgangsPorts: [Int] = (1...8).filter { watts("D\($0)JV") != nil && watts("D\($0)JI") != nil }
 }
 
 // MARK: - GPU-Energie (IOReport „Energy Model“, ohne Root)
@@ -287,9 +290,7 @@ func ioEigenschaften(_ klasse: String) -> [String: Any] {
     let svc = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(klasse))
     guard svc != 0 else { return [:] }
     defer { IOObjectRelease(svc) }
-    var props: Unmanaged<CFMutableDictionary>?
-    guard IORegistryEntryCreateCFProperties(svc, &props, kCFAllocatorDefault, 0) == kIOReturnSuccess else { return [:] }
-    return props?.takeRetainedValue() as? [String: Any] ?? [:]
+    return ioEigenschaften(svc)
 }
 
 func readBattery() -> BatteryState {
@@ -345,6 +346,84 @@ func readBattery() -> BatteryState {
         s.health = (e["BatteryHealthCondition"] as? String) ?? (e["BatteryHealth"] as? String)
     }
     return s
+}
+
+// MARK: - USB-Geräte, die der Mac versorgt (SMC + IORegistry-Ebene „IOPort“, ohne Root)
+
+/// Ein USB-C-Anschluss, an dem der Mac Strom abgibt. SMC `D<n>JV`/`D<n>JI` = Ausgangsspannung/-strom von Port n;
+/// n ist die `PortNumber` des Knotens `Port-USB-C@n` (auf dem M5 Pro geprüft: Port 2 = iPhone, Port 3 = Dock).
+/// `PSTR` (System gesamt) enthält diese Leistung bereits.
+struct UsbPort {
+    var nummer: Int
+    var volt: Double, ampere: Double, watt: Double
+    var name: String?                  // SOPMfgString (USB-PD) oder Produktname des angesteckten USB-Geräts
+    var zugeteiltMA: Int64?            // UsbPowerSinkAllocation: Strom, den macOS dem Gerät zugesagt hat
+}
+
+/// Eigenschaften eines IORegistry-Eintrags.
+func ioEigenschaften(_ e: io_registry_entry_t) -> [String: Any] {
+    var props: Unmanaged<CFMutableDictionary>?
+    guard IORegistryEntryCreateCFProperties(e, &props, kCFAllocatorDefault, 0) == kIOReturnSuccess else { return [:] }
+    return props?.takeRetainedValue() as? [String: Any] ?? [:]
+}
+
+/// Ruft `f` für jedes Kind eines Eintrags in der Ebene `ebene` auf (das Kind wird danach freigegeben).
+func ioKinder(_ e: io_registry_entry_t, _ ebene: String, _ f: (io_registry_entry_t) -> Void) {
+    var it: io_iterator_t = 0
+    guard IORegistryEntryGetChildIterator(e, ebene, &it) == KERN_SUCCESS else { return }
+    defer { IOObjectRelease(it) }
+    while case let k = IOIteratorNext(it), k != 0 { f(k); IOObjectRelease(k) }
+}
+
+/// Gerätename, zugeteilter Strom und „lädt den Mac“ je USB-C-Port aus der Ebene IOPort:
+/// Port-USB-C@n → Transport (USB2/USB3) → IOUSBHostDevice, sowie Port → Power In → Stromquelle.
+func usbPortInfos() -> [Int: (name: String?, zugeteiltMA: Int64?, eingang: Bool)] {
+    var out: [Int: (name: String?, zugeteiltMA: Int64?, eingang: Bool)] = [:]
+    let wurzel = IORegistryGetRootEntry(kIOMainPortDefault)
+    defer { IOObjectRelease(wurzel) }
+    ioKinder(wurzel, "IOPort") { port in
+        let p = ioEigenschaften(port)
+        guard (p["PortDescription"] as? String)?.hasPrefix("Port-USB-C") == true,
+              let n = (p["PortNumber"] as? NSNumber)?.intValue else { return }
+        var geraete: [String] = [], zugeteilt: Int64?, eingang = false
+        ioKinder(port, "IOPort") { k in
+            if IOObjectConformsTo(k, "IOPortFeaturePowerIn") != 0 {
+                ioKinder(k, "IOPort") { q in if IOObjectConformsTo(q, "IOPortFeaturePowerSource") != 0 { eingang = true } }
+            }
+            ioKinder(k, "IOPort") { g in
+                guard IOObjectConformsTo(g, "IOUSBHostDevice") != 0 else { return }
+                let d = ioEigenschaften(g)
+                if let name = d["USB Product Name"] as? String, !geraete.contains(name) { geraete.append(name) }
+                if let a = i64(d["UsbPowerSinkAllocation"]), a > 0 { zugeteilt = (zugeteilt ?? 0) + a }
+            }
+        }
+        // Hubs (Docks) nennen sich nur „USB… Hub“ – dann ein Name statt zweier Hub-Bezeichnungen
+        let ohneHub = geraete.filter { !$0.localizedCaseInsensitiveContains("hub") }
+        let sop = (p["SOPMfgString"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let name = sop ?? (ohneHub.isEmpty ? (geraete.isEmpty ? nil : L("USB-Hub")) : ohneHub.joined(separator: ", "))
+        out[n] = (name, zugeteilt, eingang)
+    }
+    return out
+}
+
+/// USB-C-Ports, an denen der Mac gerade Strom abgibt (ab 0,05 W). Ein Port, über den der Mac selbst geladen wird
+/// (Stromquelle unter „Power In“ oder mehr als 6 V – die Ports geben nur 5 V ab), zählt nicht.
+func usbPorts(_ smc: SMC?) -> [UsbPort] {
+    guard let smc, !smc.ausgangsPorts.isEmpty else { return [] }
+    let infos = usbPortInfos()
+    return smc.ausgangsPorts.compactMap { n in
+        guard let v = smc.watts("D\(n)JV"), let i = smc.watts("D\(n)JI"), v <= 6, infos[n]?.eingang != true else { return nil }
+        let w = v * max(0, i)
+        return w >= 0.05 ? UsbPort(nummer: n, volt: v, ampere: max(0, i), watt: w, name: infos[n]?.name ?? nil,
+                                   zugeteiltMA: infos[n]?.zugeteiltMA ?? nil) : nil
+    }
+}
+
+/// Menüzeile zu einem Port, z. B. „USB-C 2 · iPhone:  10,9 W · 5,20 V · 2,10 A (zugeteilt 2,40 A)“.
+func usbZeile(_ p: UsbPort) -> String {
+    let titel = "USB-C \(p.nummer)" + (p.name.map { " · \($0)" } ?? "")
+    return mitSym(Sym.usb, L("%@:  %@ W · %@ · %@", titel, num(p.watt, 1), num(p.volt, 2) + " V", num(p.ampere, 2) + " A")
+                  + (p.zugeteiltMA.map { L(" (zugeteilt %@)", amp($0)) } ?? ""))
 }
 
 // MARK: - System (sysctl, ProcessInfo, DiagnosticReports)
@@ -611,7 +690,7 @@ func diagnose(_ b: BatteryState, sitzung: String? = nil, quelle: String? = nil, 
 
 enum Sym {
     static let netz = "bolt.fill", system = "sum", cpu = "cpu", gpu = "cube", warnung = "exclamationmark.triangle"
-    static let wach = "cup.and.saucer.fill"
+    static let wach = "cup.and.saucer.fill", usb = "cable.connector"
     /// Akku-Umriss mit Füllstand in 25-%-Stufen
     static func akku(_ pct: Int?) -> String {
         let stufe = min(100, max(0, Int((Double(pct ?? 100) / 25).rounded()) * 25))
@@ -743,6 +822,7 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
     private let erklaerItem = NSMenuItem()
     private var schlafLines: [NSMenuItem] = []
     private var pm: [String: String] = [:], pmTakt = 0
+    private var usbSichtbar = false                 // Leistensegment USB-Geräte (Hysterese: an ab 3 W, aus unter 2 W)
 
     // Wach bleiben (wie `caffeinate -d` bzw. `-i`): eigene Zusicherung bei powerd. Endet bei Ablauf, Ausschalten oder
     // Beenden von Stromstatus (macOS räumt Zusicherungen eines beendeten Prozesses selbst ab) – nie „vergessen“.
@@ -816,10 +896,10 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         RunLoop.main.add(t, forMode: .common)
     }
 
-    /// Exponentielle Glättung, damit die Anzeige nicht im Sekundentakt springt.
-    private func smooth(_ key: String, _ v: Double?) -> Double? {
+    /// Exponentielle Glättung, damit die Anzeige nicht im Sekundentakt springt. `neu` = Gewicht des neuen Werts.
+    private func smooth(_ key: String, _ v: Double?, neu: Double = 0.6) -> Double? {
         guard let v else { return nil }
-        let s = smoothed[key].map { $0 * 0.4 + v * 0.6 } ?? v
+        let s = smoothed[key].map { $0 * (1 - neu) + v * neu } ?? v
         smoothed[key] = s
         return s
     }
@@ -867,6 +947,16 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         let soc = smooth("cpu", smc?.cpuGpu().watts)      // CPU + GPU (SMC: PHPC bzw. PHPS)
         let gpu = gpuE?.watts()                            // Mittel 10 s (IOReport)
         let cpu: Double? = soc.map { s in gpu.map { max(0, s - $0) } ?? s }
+        // USB-Geräte: ein ladendes iPhone pendelt nach dem Anstecken ~10 s zwischen 4 und 14 W → stärker glätten;
+        // abgesteckte Ports fallen aus der Liste und verlieren ihren Glättungswert (beim nächsten Mal frisch).
+        let usb = usbPorts(smc).map { p -> UsbPort in
+            var q = p; q.watt = smooth("usb\(p.nummer)", p.watt, neu: 0.3) ?? p.watt; return q
+        }
+        for k in smoothed.keys where k.hasPrefix("usb") && !usb.contains(where: { "usb\($0.nummer)" == k }) {
+            smoothed[k] = nil
+        }
+        let usbW = usb.reduce(0) { $0 + $1.watt }
+        usbSichtbar = usbW >= 3 || (usbSichtbar && usbW >= 2)
         let b = readBattery()
         let sitzungText = sitzung(b)
         // Eingangsleistung: SMC (2 s) bevorzugt, sonst PowerTelemetryData (~20 s)
@@ -897,6 +987,7 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
         let warn = akkuWarnungen(b)
         segs.append(Segment(sym: Sym.akku(b.percent), text: batShort + (warn.isEmpty ? "" : "\u{2009}⚠︎")))
         segs.append(Segment(sym: Sym.system, text: num(sys)))
+        if usbSichtbar { segs.append(Segment(sym: Sym.usb, text: num(usbW))) }   // Teil von „System gesamt“
         segs.append(Segment(sym: Sym.cpu, text: num(cpu) + (gpu == nil ? " W" : "")))
         if let gpu { segs.append(Segment(sym: Sym.gpu, text: num(gpu) + " W")) }
         if let knopf = item.button {
@@ -911,10 +1002,12 @@ final class Stromstatus: NSObject, NSApplicationDelegate {
             "#" + L("Leistung (2 s, geglättet)"),
             mitSym(Sym.netz, L("Netzteil:  %@", b.external ? "\(num(dc, 1)) W\(adapter)" : L("nicht angeschlossen"))),
             mitSym(Sym.akku(b.percent), L("Akku:  %@", batLong) + (b.percent.map { " · \($0) %" } ?? "")),
-            mitSym(Sym.system, L("System gesamt:  %@ W", num(sys, 1))),
+            mitSym(Sym.system, L("System gesamt:  %@ W", num(sys, 1))
+                   + (usbW >= 0.5 ? L("  (davon USB-Geräte %@ W)", num(usbW, 1)) : "")),
             mitSym(Sym.cpu, L("CPU:  %@ W", num(cpu, 1)) + (gpu == nil ? "" : L("  (CPU+GPU %@ W abzüglich GPU)", num(soc, 1)))),
             mitSym(Sym.gpu, L("GPU:  %@", gpu.map { L("%@ W (Mittel 10 s)", num($0, 1)) }
                                             ?? (gpuE == nil ? L("nicht lesbar") : L("wird gemessen …")))),
+        ] + usb.map(usbZeile) + [
             smc == nil ? L("⚠︎ SMC nicht lesbar") : L("Akku laut Akkuchip (verzögert):  %@ W", num(gauge, 1)),
             "",
         ] + diagnose(b, sitzung: sitzungText, quelle: quelleText, pm: pm, entlaedt: (bat ?? 0) <= -3)
@@ -1129,7 +1222,8 @@ func erklaerZeilen() -> [String] { [
     mitSym(Sym.akku(100), L("⏸  am Netzteil, aber bewusst nicht geladen (Ladegrenze, Optimiertes Laden, voll)")),
     mitSym(Sym.akku(100), L("↓6 ⏸  entlädt gewollt bis zur Ladegrenze – kein Netzteilproblem")),
     mitSym(Sym.akku(25), L("⚠︎  mit dem Akku stimmt etwas nicht – Grund im Menü unter „Akku“")),
-    mitSym(Sym.system, L("System gesamt (enthält CPU und GPU)")),
+    mitSym(Sym.system, L("System gesamt (enthält CPU, GPU und USB-Geräte)")),
+    mitSym(Sym.usb, L("USB-Geräte, die der Mac mit Strom versorgt – sichtbar ab 3 W, z. B. wenn ein iPhone lädt")),
     mitSym(Sym.cpu, L("CPU ohne GPU")),
     mitSym(Sym.gpu, L("GPU, Mittel über 10 s")),
     "",
@@ -1272,6 +1366,7 @@ enum Start {
             print("CPU+GPU (\(k)):     \(f(soc))")
             print(L("GPU (IOReport):     %@  (Mittel 3 s)", f(gw)))
             print("CPU (\(k) − GPU):   \(f(soc.map { s in gw.map { max(0, s - $0) } ?? s }))")
+            for p in usbPorts(smc) { print(zerlege(usbZeile(p)).text) }
             for z in diagnose(b, pm: pmsetWerte(), entlaedt: !b.external || (b.watts ?? 0) < -3) where !z.isEmpty {
                 print(z.hasPrefix("#") ? "\n" + z.dropFirst() : z)
             }
