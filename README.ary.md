@@ -9,7 +9,7 @@
 **الطاقة اللي كيستهلك الماك ديالك بنظرة وحدة – نيشان فالشريط ديال الفوق، بلا ما تكليكي.**
 
 Stromstatus (بالألمانية: «حالة الضو») برنامج صغير كيبان فالشريط ديال الفوق فالماك اللي فيه شريحة Apple. كيبيّن ليك
-ديما فسطر واحد شحال من واط داخل من الكابل، واش الباطري كتشارجي ولا كتخوا، وشحال كياكل السيستيم، CPU و GPU. ملي
+ديما فسطر واحد شحال من واط داخل من الكابل، واش الباطري كتشارجي ولا كتخوا، شحال كياكل السيستيم، CPU و GPU، وشحال كيعطي الماك لأجهزة USB (مثلا آيفون كيتشارجا). ملي
 تكليكي كيتحل التشخيص: العقد ديال USB-C مع الشارجور، الفولطاج اللي داخل، حد الشحن و*علاش* macOS كيشارجي ولا لا، حالة
 الباطري والحرارة ديالها، إعدادات النعاس، وبزاف ديال الحوايج الأخرى.
 
@@ -18,7 +18,7 @@ Stromstatus (بالألمانية: «حالة الضو») برنامج صغير 
 </div>
 
 ```text
-⚡ 34/36   🔋↑21   Σ 13   ▣ 2   ⬡ 1 W
+⚡ 34/36   🔋↑10   Σ 24   🔌 11   ▣ 2   ⬡ 1 W
 ```
 
 <div dir="rtl">
@@ -51,7 +51,7 @@ Stromstatus كيبيّن ليك ⏸ حدا الباطري، وفالمينيو �
 | 🔋 ⚠︎ | كاين شي مشكل فالباطري – التفاصيل فالمينيو. |
 | ☕ (اللول) | **بقا فايق** شاعل – الماك ما كينعسش ملي يكون بلا خدمة. |
 | Σ | السيستيم كامل (فيه CPU و GPU وأجهزة USB). |
-| الكونيكتور | أجهزة USB اللي كيعطيها الماك الضو (مثلا آيفون كيتشارجا) – كيبان غير من 3 W. |
+| الكونيكتور | أجهزة USB اللي كيعطيها الماك الضو (مثلا آيفون كيتشارجا). كيبان من 3 W وكيختفي تحت 2 W. داخل من قبل فـ Σ – ما تزيدوش عليه. |
 | شريحة CPU | CPU (الطاقة ديال الشريحة ناقص GPU). |
 | المكعب | GPU، المعدل ديال 10 ثواني. |
 | ⚠︎ (اللول) | الفولطاج ديال الشارجور هبط تحت 95 % من العقد فالدقيقة اللخرة (فوق 1 A) – برا الحدود ديال USB-PD. |
@@ -64,6 +64,8 @@ Stromstatus كيبيّن ليك ⏸ حدا الباطري، وفالمينيو �
 
 - ماك فيه شريحة Apple (تجرّب على MacBook Pro M5 Pro و MacBook Air M4، macOS 27.2). الماكات ديال Intel ما مدعوماش.
 - Xcode Command Line Tools (`xcode-select --install`) باش يكون عندك `swiftc`.
+
+الماكات ديال المكتب اللي ما فيهمش باطري خدّامين، ولكن أغلب الحوايج المهمة هنا على الشحن.
 
 ## التثبيت
 
@@ -87,7 +89,7 @@ cd stromstatus
 ```bash
 stromstatus --print            # all values and the diagnosis once, without the menu bar
 stromstatus --charge-reason    # one Markdown table row for the current charge state (alias: --ladegrund)
-stromstatus --i18n-check .     # developer check: every UI text translated (see AGENTS.md)
+stromstatus --i18n-check .     # developer check: every UI text present in all translations (en, ary) (see AGENTS.md)
 STROMSTATUS_LANG=ary stromstatus --print   # force the language (de, en or ary)
 ```
 
@@ -99,7 +101,7 @@ STROMSTATUS_LANG=ary stromstatus --print   # force the language (de, en or ary)
 
 كلشي كيتقرا بلا صلاحيات root: مفاتيح SMC (الكابل، السيستيم، CPU+GPU، بورات USB-C)، IOReport (الطاقة ديال GPU)، IORegistry
 (الباطري، العقد ديال الشارجور، أكواد أسباب الشحن، أجهزة USB)، القواعد ديال الشحن ديال powerd، `pmset`، `sysctl`. إلا شي قيمة ما
-كايناش فشي موديل، كيبان «–».
+كايناش فشي موديل، كيبان «–»؛ والبور USB-C اللي ما فيهش قياسات ما كيبانش ليه حتى سطر.
 
 Stromstatus كيبدّل غير جوج حوايج: «بقا فايق» ديالو اللي كيسالي بوحدو – و، غير إلا كليكيتي ودخلتي كلمة السر فالنافذة
 ديال macOS، `pmset disablesleep`.
@@ -114,11 +116,15 @@ Stromstatus كيبدّل غير جوج حوايج: «بقا فايق» ديال�
 ## المساهمة
 
 مرحبا بالـ issues والـ pull requests: دير fork للمشروع، خدم فشي branch، وصيفط pull request لـ `main`. التفاصيل فـ
-[`CONTRIBUTING.md`](CONTRIBUTING.md). **كنقلبو على ناس كيهضرو الدارجة** باش يراجعو الترجمة – الكلمات والقواعد فـ
+[`CONTRIBUTING.md`](CONTRIBUTING.md)، والقواعد ديال التطوير فـ [`AGENTS.md`](AGENTS.md) (بالألمانية). **كنقلبو على ناس كيهضرو الدارجة** باش يراجعو الترجمة – الكلمات والقواعد فـ
 [`docs/darija.md`](docs/darija.md).
 
 ## الرخصة
 
-Copyright 2026 Nico Wulff (NicWe). تحت الرخصة [Apache License 2.0](LICENSE)؛ شوف [`NOTICE`](NOTICE).
+Copyright 2026 Nico Wulff (NicWe). تحت الرخصة [Apache License 2.0](LICENSE)؛ شوف [`NOTICE`](NOTICE). اللي كيعاود
+ينشر Stromstatus ولا كيدير ليه fork، خاصو يخلي الفيشي NOTICE والاسم اللي فيه.
+
+الأيقونة (الحروف «N فوق W») ديال المشروع وتحت نفس الرخصة؛ رموز SF Symbols كتستعمل غير من الـ API ديال Apple
+داخل الواجهة، ماشي كأيقونة.
 
 </div>

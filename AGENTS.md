@@ -9,7 +9,7 @@ ausgeschlossene Übergabenotiz vom Rechner des Maintainers. Nie committen, nie �
 ## Was Stromstatus ist – und was nicht
 
 Eine **kleine Menüleisten-App mit genau einem Zweck**: Leistungsaufnahme und Ladediagnose für MacBooks mit
-Apple-Chip. Bewusst *keine* Mac-Werkzeugsammlung, kein Systemmonitor mit Diagrammen, kein Akku-Werkzeug, das das
+Apple-Chip – dazu gehört auch die Leistung, die der Mac an USB-Geräte abgibt. Bewusst *keine* Mac-Werkzeugsammlung, kein Systemmonitor mit Diagrammen, kein Akku-Werkzeug, das das
 Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 
 ## Gestaltungsregeln (bitte einhalten)
@@ -35,10 +35,12 @@ Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
    - Darija läuft von rechts nach links: Menüs und Infozeilen werden gespiegelt (`rtl`), die Leiste mit den Zahlen
      nicht. Zahlwort-Kongruenz vermeiden (Zahl hinter Doppelpunkt oder Einheit wie „min“), Adjektive passend zum
      Bezugswort (الباطري ist weiblich).
-5. **Sprache der Dateien** – Grundsatz: *was Nutzer lesen, zweisprachig; was Agenten und Entwickler lesen, deutsch.*
+5. **Sprache der Dateien** – Grundsatz: *was Nutzer lesen, dreisprachig (DE/EN/Darija); was Agenten und Entwickler
+   lesen, deutsch.*
    Siehe [Doku-Landkarte](#doku-landkarte). Kommentare und Bezeichner im Code sind deutsch.
 6. **Sanft scheitern:** ein fehlender SMC-Schlüssel oder eine fehlende IORegistry-Eigenschaft zeigt „–“, nie einen
-   Fehler oder Absturz. Mac-Modelle unterscheiden sich.
+   Fehler oder Absturz. Mac-Modelle unterscheiden sich. Ausnahme: Zeilen, die es nur je Anschluss gibt (USB-C-Ausgang),
+   entfallen ganz, wenn ein Port keine Messwerte hat oder unter 0,05 W liegt.
 7. **Unbekanntes ehrlich zeigen:** bekannte Ladegrund-Bits in Worten, Vermutungen mit „(vermutet)“/„(suspected)“,
    unbekannte Bits roh. Keine Bedeutungen erfinden.
 8. **Symbole:** SF Symbols nur per API in Menüleiste und Menü. Nie als App-Icon, Logo oder in Bildern für README/Wiki
@@ -71,7 +73,7 @@ und nicht im Clone enthalten. Deshalb steht dort nur Erklärtext für Nutzer –
   kleine Änderungen, die lokal die Prüfungen unter [Testen](#testen) bestanden haben. Größeres über einen Branch mit
   Pull-Request.
 - **CI** (`.github/workflows/check.yml`, macOS): kompiliert mit `-warnings-as-errors`, führt `--i18n-check` und einen
-  Rauchtest (`--print` de/en, `--charge-reason`) aus. Muss vor dem Merge grün sein. Der Rauchtest läuft ohne Akku und
+  Rauchtest (`--print` de/en/ary, `--charge-reason`) aus. Muss vor dem Merge grün sein. Der Rauchtest läuft ohne Akku und
   SMC – er prüft also Regel 6.
 - **Commits:** Nachrichten auf Englisch (öffentliches Projekt), keine privaten E-Mail-Adressen als Autor – die
   GitHub-noreply-Adresse verwenden. Keine Secrets, keine Beobachtungsdaten mit Zeitstempeln einzelner Macs (die bleiben
