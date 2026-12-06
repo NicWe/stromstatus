@@ -7,18 +7,18 @@
 **Your Mac's power draw at a glance — right in the menu bar, no clicking required.**
 
 Stromstatus (German for *power status*) is a tiny menu-bar app for Apple-silicon MacBooks. It shows, continuously and in
-one line, how many watts come in through the cable, whether the battery is charging or draining, and what the system,
-CPU and GPU consume. A click opens the diagnosis: USB-C power-delivery contract, measured input voltage, charge limits
+one line, how many watts come in through the cable, whether the battery is charging or draining, what the system,
+CPU and GPU consume and how much the Mac supplies to USB devices (e.g. a charging iPhone). A click opens the diagnosis: USB-C power-delivery contract, measured input voltage, charge limits
 and *why* macOS is (not) charging, battery health and temperature, sleep settings and more.
 
 ```text
-⚡ 34/36   🔋↑21   Σ 13   ▣ 2   ⬡ 1 W
+⚡ 34/36   🔋↑10   Σ 24   🔌 11   ▣ 2   ⬡ 1 W
 ```
 
 *(sketch — the real bar uses SF Symbols and adapts to light and dark menu bars)*
 
 - **Read-only, no root, no network, no dependencies.** One Swift file, compiled locally.
-- **German and English UI**, chosen from your system language.
+- **German, English or Moroccan Darija UI** (draft), chosen from your system language.
 - **Free and open source** under the Apache License 2.0.
 
 ## Why?
@@ -44,7 +44,7 @@ the menu, e.g. "paused – 80 % reached (Optimized Charging)".
 | 🔋 ⚠︎ | Something is off with the battery — details in the menu. |
 | ☕ (front) | **Stay awake** is on — the Mac won't idle-sleep. |
 | Σ | Whole system (includes CPU, GPU and USB devices). |
-| Connector | USB devices powered by the Mac (e.g. a charging iPhone) — shown from 3 W. |
+| Connector | USB devices powered by the Mac (e.g. a charging iPhone). Appears from 3 W, disappears below 2 W. Already included in Σ — don't add it up. |
 | CPU chip | CPU (package power minus GPU). |
 | Cube | GPU, 10-second average. |
 | ⚠︎ (front) | Charger voltage dropped below 95 % of the contract within the last minute (at > 1 A) — outside USB-PD tolerance. |
@@ -78,15 +78,15 @@ read.
 ```bash
 stromstatus --print            # print all values and the diagnosis once, without the menu bar
 stromstatus --charge-reason    # one Markdown table row describing the current charge state (alias: --ladegrund)
-stromstatus --i18n-check .     # developer check: every UI text has an English translation (see AGENTS.md)
-STROMSTATUS_LANG=en stromstatus --print   # force the language (en or de)
+stromstatus --i18n-check .     # developer check: every UI text present in all translations (en, ary) (see AGENTS.md)
+STROMSTATUS_LANG=en stromstatus --print   # force the language (de, en or ary)
 ```
 
 ## What Stromstatus reads — and what it changes
 
 Everything is read without root privileges: SMC keys (cable, system, CPU+GPU, USB-C ports), IOReport (GPU energy), IORegistry
 (battery, charger contract, charge-reason codes, USB devices), powerd's charge policies, `pmset`, `sysctl`. If a value doesn't exist
-on a model, it shows "–". Details in the [guide](https://github.com/NicWe/stromstatus/wiki/Guide#how-it-works).
+on a model, it shows "–"; a USB-C port without measurements gets no line at all. Details in the [guide](https://github.com/NicWe/stromstatus/wiki/Guide#how-it-works).
 
 Stromstatus changes only two things: its own temporary "stay awake" assertion — and, only when you click it and enter
 your password in the macOS dialog, `pmset disablesleep`.

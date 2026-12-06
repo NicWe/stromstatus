@@ -7,18 +7,18 @@
 **Die Leistungsaufnahme deines Macs auf einen Blick – direkt in der Menüleiste, ohne Klick.**
 
 Stromstatus ist eine kleine Menüleisten-App für MacBooks mit Apple-Chip. Sie zeigt laufend in einer Zeile, wie viele
-Watt über das Kabel hereinkommen, ob der Akku lädt oder sich entlädt und was System, CPU und GPU verbrauchen. Ein Klick
-öffnet die Diagnose: USB-C-Ladevertrag, gemessene Eingangsspannung, Ladegrenzen und *warum* macOS (nicht) lädt,
+Watt über das Kabel hereinkommen, ob der Akku lädt oder sich entlädt, was System, CPU und GPU verbrauchen und wie viel
+der Mac an USB-Geräte abgibt (z. B. ein iPhone, das lädt). Ein Klick öffnet die Diagnose: USB-C-Ladevertrag, gemessene Eingangsspannung, Ladegrenzen und *warum* macOS (nicht) lädt,
 Akkuzustand und -temperatur, Schlafeinstellungen und mehr.
 
 ```text
-⚡ 34/36   🔋↑21   Σ 13   ▣ 2   ⬡ 1 W
+⚡ 34/36   🔋↑10   Σ 24   🔌 11   ▣ 2   ⬡ 1 W
 ```
 
 *(Skizze – die echte Leiste nutzt SF Symbols und passt sich heller und dunkler Menüleiste an)*
 
 - **Nur lesend, kein Root, kein Netz, keine Abhängigkeiten.** Eine Swift-Datei, lokal kompiliert.
-- **Deutsche und englische Oberfläche**, je nach Systemsprache.
+- **Oberfläche auf Deutsch, Englisch oder marokkanischem Darija** (Entwurf), je nach Systemsprache.
 - **Frei und quelloffen** unter der Apache-Lizenz 2.0.
 
 ## Warum?
@@ -44,7 +44,7 @@ Menü den Grund, zum Beispiel „pausiert – 80 % erreicht (Optimiertes Laden)�
 | 🔋 ⚠︎ | Mit dem Akku stimmt etwas nicht – Details im Menü. |
 | ☕ (vorn) | **Wach bleiben** ist an – der Mac schläft im Leerlauf nicht. |
 | Σ | System gesamt (enthält CPU, GPU und USB-Geräte). |
-| Stecker | USB-Geräte, die der Mac mit Strom versorgt (z. B. ein iPhone, das lädt) – erst ab 3 W sichtbar. |
+| Stecker | USB-Geräte, die der Mac mit Strom versorgt (z. B. ein iPhone, das lädt). Erscheint ab 3 W, verschwindet unter 2 W. Bereits in Σ enthalten – nicht addieren. |
 | CPU-Chip | CPU (Paketleistung minus GPU). |
 | Würfel | GPU, Mittel über 10 Sekunden. |
 | ⚠︎ (vorn) | Netzteilspannung lag in der letzten Minute unter 95 % des Vertrags (bei > 1 A) – außerhalb der USB-PD-Toleranz. |
@@ -79,15 +79,15 @@ kompilierst, was du lesen kannst.
 ```bash
 stromstatus --print            # alle Werte und die Diagnose einmal ausgeben, ohne Menüleiste
 stromstatus --charge-reason    # eine Markdown-Tabellenzeile zum aktuellen Ladezustand (auch: --ladegrund)
-stromstatus --i18n-check .     # für Entwickler: hat jeder Text eine englische Übersetzung? (siehe AGENTS.md)
-STROMSTATUS_LANG=en stromstatus --print   # Sprache erzwingen (en oder de)
+stromstatus --i18n-check .     # für Entwickler: ist jeder Text in allen Übersetzungen (en, ary) vorhanden? (siehe AGENTS.md)
+STROMSTATUS_LANG=en stromstatus --print   # Sprache erzwingen (de, en oder ary)
 ```
 
 ## Was Stromstatus liest – und was es ändert
 
 Alles wird ohne Root-Rechte gelesen: SMC-Schlüssel (Kabel, System, CPU+GPU, USB-C-Ports), IOReport (GPU-Energie), IORegistry
 (Akku, Netzteil-Vertrag, Ladegrund-Codes, USB-Geräte), die Laderegeln von powerd, `pmset`, `sysctl`. Fehlt auf einem Modell ein Wert,
-steht dort „–“. Einzelheiten in der [Anleitung](https://github.com/NicWe/stromstatus/wiki/Anleitung#wie-es-funktioniert).
+steht dort „–“; ein USB-C-Anschluss ohne Messwerte bekommt gar keine Zeile. Einzelheiten in der [Anleitung](https://github.com/NicWe/stromstatus/wiki/Anleitung#wie-es-funktioniert).
 
 Stromstatus ändert nur zweierlei: seine eigene, befristete „Wach bleiben“-Zusicherung – und, nur wenn du klickst und
 im macOS-Dialog dein Passwort eingibst, `pmset disablesleep`.
