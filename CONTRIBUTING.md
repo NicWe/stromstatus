@@ -23,7 +23,8 @@ Sackgassen, Testen). Bei größeren Ideen zuerst ein Issue öffnen.
 
 Sichtbare Texte immer über `L("…")` auf Deutsch, mit Übersetzungen in `strings-en.swift` (Englisch) und
 `strings-ary.swift` (Darija; wer kein Darija kann, trägt vorläufig den englischen Text ein und vermerkt das im
-Pull-Request). Ändert sich etwas Sichtbares, bitte alle `README*.md` mitpflegen.
+Pull-Request). Ändert sich etwas Sichtbares, bitte alle `README*.md` und die Wiki-Seiten im Ordner `wiki/` mitpflegen –
+das Wiki wird nach dem Merge automatisch daraus aktualisiert, Korrekturen am Wiki also ebenfalls per Pull-Request.
 
 **Darija-Muttersprachler gesucht:** Die Darija-Übersetzung ist ein Entwurf. Korrekturen an `strings-ary.swift` und
 `README.ary.md` sind sehr willkommen – Begriffe und Schreibregeln stehen in [`docs/darija.md`](docs/darija.md).
@@ -55,7 +56,8 @@ dead ends, testing; written in German, the project's source language). For bigge
 
 User-visible texts always go through `L("…")` in German, with translations in `strings-en.swift` (English) and
 `strings-ary.swift` (Moroccan Darija; if you don't speak Darija, put the English text there for now and mention it in
-the pull request). If you change something visible, please update all `README*.md` files too.
+the pull request). If you change something visible, please update all `README*.md` files and the wiki pages in the
+`wiki/` folder too – the wiki is updated from there automatically after the merge, so wiki fixes are pull requests as well.
 
 **Darija native speakers wanted:** the Darija translation is a draft. Corrections to `strings-ary.swift` and
 `README.ary.md` are very welcome — terms and spelling rules are in [`docs/darija.md`](docs/darija.md).

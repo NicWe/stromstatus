@@ -52,18 +52,26 @@ Ladeverhalten ändert. Im Zweifel ein Feature weglassen.
 | Wo | Sprache | Für wen | Inhalt |
 |---|---|---|---|
 | `README.md` / `README.en.md` / `README.ary.md` | DE / EN / Darija | Besucher | Kurz: was, warum, Leiste, Sicherheit, Installation, Links. Alle inhaltsgleich halten. |
-| Wiki `Anleitung` / `Guide` / `Darija` | DE / EN / Darija | Nutzer | Ausführlich: jede Menüzeile, Untermenüs, FAQ, Bildschirmfotos. Der Menüpunkt „Ausführliche Anleitung“ öffnet die Seite in der UI-Sprache. |
+| `wiki/` → Wiki `Anleitung` / `Guide` / `Darija` (+ `Home`, `_Sidebar`) | DE / EN / Darija | Nutzer | Ausführlich: jede Menüzeile, Untermenüs, FAQ, Bildschirmfotos. Der Menüpunkt „Ausführliche Anleitung“ öffnet die Seite in der UI-Sprache. |
 | `CONTRIBUTING.md` | DE + EN | Beitragende | Fork → Branch → Pull-Request, Ladegrund-Beobachtungen als Issue. |
 | `AGENTS.md` (diese Datei) | DE | Agenten, Entwickler | Regeln, Arbeitsweise, Sackgassen. |
 | `docs/charge-reason-codes.md` | DE | Entwickler | Maßgebliche Bit-Tabelle; `ladeGrundBits` im Code spiegelt sie. |
 | `docs/darija.md` | DE + Darija | Übersetzer | Glossar und Schreibregeln für `strings-ary.swift`. |
 
 **Sync-Regel:** Wer etwas Sichtbares ändert (Menü, Leiste, Verhalten), zieht im selben Arbeitsschritt nach:
-alle `strings-*.swift`, alle `README*.md` und die Wiki-Seiten `Anleitung`, `Guide`, `Darija`. Ändert sich die
+alle `strings-*.swift`, alle `README*.md` und die Wiki-Seiten `wiki/Anleitung.md`, `wiki/Guide.md`, `wiki/Darija.md`. Ändert sich die
 Bit-Tabelle, ändern sich `docs/charge-reason-codes.md` und `ladeGrundBits` im selben Commit.
 
-Das Wiki ist ein eigenes Git-Repo (`https://github.com/NicWe/stromstatus.wiki.git`), nicht per Pull-Request prüfbar
-und nicht im Clone enthalten. Deshalb steht dort nur Erklärtext für Nutzer – nichts, wovon Code oder Build abhängen.
+**Wiki-Quellen liegen in `wiki/`** und werden wie Code per Pull-Request geändert. Nach dem Merge überträgt die Action
+`.github/workflows/wiki.yml` den Ordner ins GitHub-Wiki (eigenes Git-Repo `stromstatus.wiki.git`, Branch `master`);
+Dateien, die in `wiki/` fehlen, löscht sie dort. Deshalb **nie direkt im Wiki bearbeiten** – der nächste Lauf
+überschreibt es. Links zwischen Wiki-Seiten ohne `.md` (`[Guide](Guide)`), Bilder unter `wiki/bilder/`. Im Wiki steht
+nur Erklärtext für Nutzer – nichts, wovon Code oder Build abhängen.
+
+Die Action braucht das Repo-Secret `WIKI_TOKEN` (`GITHUB_TOKEN` darf nicht ins Wiki schreiben): ein fein granuliertes
+Token des Maintainers, nur für `NicWe/stromstatus`, Recht *Contents: Read and write*, mit Ablaufdatum. Falls es ins
+Wiki nicht pushen darf (Fehler 403 im Lauf): klassisches Token mit Scope `public_repo`. Fehlt das Secret, endet der
+Lauf grün mit Hinweis; manuell starten: Actions → Wiki → *Run workflow*.
 
 ## Arbeitsweise mit Git und GitHub
 

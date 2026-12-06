@@ -1,0 +1,48 @@
+# Überträgt den Ordner wiki/ ins GitHub-Wiki (eigenes Git-Repo stromstatus.wiki), sobald er auf main geändert wird.
+# Das Wiki ist damit per Pull-Request prüfbar; Änderungen direkt im Wiki überschreibt der nächste Lauf.
+#
+# Braucht das Repo-Secret WIKI_TOKEN (GITHUB_TOKEN darf nicht ins Wiki schreiben). Fehlt es, endet der Lauf ohne
+# Fehler mit einem Hinweis. Token-Art und Rechte: AGENTS.md → Doku-Landkarte.
+name: Wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ['wiki/**', '.github/workflows/wiki.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: wiki/ ins Wiki übertragen
+        env:
+          WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}
+        run: |
+          if [ -z "$WIKI_TOKEN" ]; then
+            echo "::notice::Secret WIKI_TOKEN fehlt – Wiki wird nicht übertragen."
+            exit 0
+          fi
+          ziel="$RUNNER_TEMP/wiki"
+          git clone --quiet --depth 1 "https://x-access-token:${WIKI_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "$ziel"
+          rsync -a --delete --exclude .git wiki/ "$ziel/"
+          cd "$ziel"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki ist bereits aktuell."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Sync from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push --quiet
+          git log --oneline -1
