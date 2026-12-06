@@ -159,7 +159,8 @@ Everything is read without root privileges:
 **USB-C: input and output.** What comes *in* through the cable (charger, power bank) is shown in the "Charger" line —
 whether on MagSafe or a USB-C port. The USB lines only show what the Mac *supplies*. A port the Mac is charging through
 never appears there: it then reports a power source, and its output values stay at 0 (verified on a MacBook Pro M5 Pro).
-On other models the mapping between measurement and port is not confirmed yet — please report observations as an issue.
+The mapping between measurement and port is confirmed on the MacBook Pro M5 Pro and the MacBook Air M4, not yet on
+other models — please report observations as an issue.
 
 The battery's own current sensor is far too slow for a live display. So the battery balance is *cable minus system*;
 it includes conversion losses, hence anything below 3 W counts as idle.

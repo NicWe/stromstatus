@@ -160,8 +160,8 @@ Alles wird ohne Root-Rechte gelesen:
 **USB-C: Eingang und Ausgang.** Was über das Kabel *hereinkommt* (Netzteil, Powerbank), zeigt die Zeile „Netzteil“ –
 egal ob an MagSafe oder an einem USB-C-Anschluss. Die USB-Zeilen zeigen nur, was der Mac *abgibt*. Ein Anschluss, über
 den der Mac selbst geladen wird, erscheint dort nie: Er meldet dann eine Stromquelle, und seine Ausgangswerte bleiben
-bei 0 (geprüft auf dem MacBook Pro M5 Pro). Auf anderen Modellen ist die Zuordnung Messwert ↔ Anschluss noch nicht
-bestätigt – Beobachtungen bitte als Issue.
+bei 0 (geprüft auf dem MacBook Pro M5 Pro). Die Zuordnung Messwert ↔ Anschluss ist auf dem MacBook Pro M5 Pro und dem
+MacBook Air M4 bestätigt, auf anderen Modellen noch nicht – Beobachtungen bitte als Issue.
 
 Der Strommesser des Akkus reagiert für eine Live-Anzeige viel zu träge. Deshalb ist die Akkubilanz *Kabel minus
 System*; sie enthält Wandlungsverluste, daher gilt alles unter 3 W als Ruhe.

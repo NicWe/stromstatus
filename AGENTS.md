@@ -122,7 +122,7 @@ zugeklapptem Deckel, USB-Geräte (iPhone am Mac laden, Dock), Laden über einen 
   `kern.bootsessionuuid` passt. Bekannte `reason`-Werte: `manualChargeLimit`, `optimizedChargeLimit`,
   `optimizedBatteryCharging`.
 - **USB-Geräte über Akku- oder Systemwerte:** geht nicht. Die echte Quelle ist SMC `D<n>JV × D<n>JI` (Ausgangsspannung
-  × -strom von USB-C-Port n, n = `PortNumber` von `Port-USB-C@n`; auf dem M5 Pro geprüft, `D<n>VD` bleibt 0). Name und
+  × -strom von USB-C-Port n, n = `PortNumber` von `Port-USB-C@n`; auf M5 Pro und M4 (MacBook Air) geprüft, `D<n>VD` bleibt 0). Name und
   zugeteilter Strom kommen aus der IORegistry-Ebene `IOPort` (Port → Transport USB2/USB3 → `IOUSBHostDevice`,
   `SOPMfgString`, `UsbPowerSinkAllocation`). `PSTR` enthält diese Leistung bereits (nicht addieren, ~3 W Aufwand des
   Macs kommen hinzu). Ein ladendes iPhone pendelt nach dem Anstecken ~10 s zwischen 4 und 14 W → stärker glätten.
@@ -151,7 +151,7 @@ zugeklapptem Deckel, USB-Geräte (iPhone am Mac laden, Dock), Laden über einen 
 - Weitere Ladegrund-Bits (`NotChargingReason`, `ChargerInhibitReason`) über das Ladegrund-Protokoll sammeln; Stand in
   [`docs/charge-reason-codes.md`](docs/charge-reason-codes.md). Kandidaten für die Anzeige, sobald ein zweiter Mac sie
   bestätigt: `ChargerInhibitReason 0x10001000` (Entladephase), `NotChargingReason 0x2000` (Aushandlung beim Anstecken,
-  derzeit „vermutet“).
+  derzeit „vermutet“; auf M5 Pro und M4 jeweils direkt nach dem Anstecken gesehen, Bedeutung noch nicht gezielt geprüft).
 - Weitere SMC-Schlüssel-Varianten anderer Modelle (M1–M3, Pro/Max/Ultra, Desktops) – auch, ob `D<n>` dort ebenfalls
-  zur `PortNumber` passt.
+  zur `PortNumber` passt (auf M5 Pro und M4 bestätigt).
 - Notarisierter Release-Build – nur, wenn er Regel 3 nicht dem Sinn nach bricht.

@@ -18,7 +18,7 @@ unbekannte Bits roh (`unbekannt 0x…`) – dann erscheint auch ⚠︎ am Akku i
 |---|---|---|---|---|
 | — | `0x0` | kein Hinderungsgrund – der Mac lädt | gesichert | Laden unterhalb der Grenze (M4) |
 | 7 | `0x80` | Akkubetrieb (kein Netzteil) | gesichert | abgesteckt (M4, M5 Pro), auch zusammen mit den Voll-Bits; kommt verzögert, siehe unten |
-| 13 | `0x2000` | Netzteil wird ausgehandelt | vermutet | nur als `0x2080` in der ersten Sekunde nach dem Anstecken eines 140-W-Netzteils (M5 Pro, zweimal), solange es noch die 20-V-Stufe (94 W) meldete, vor dem Wechsel auf 28 V. Kurz danach verschwunden |
+| 13 | `0x2000` | Netzteil wird ausgehandelt | vermutet | nur direkt nach dem Anstecken: M5 Pro mit 140-W-Netzteil als `0x2080` in der ersten Sekunde (zweimal), solange es noch die 20-V-Stufe (94 W) meldete, vor dem Wechsel auf 28 V; M4 mit 60-W-Netzteil (`0x2000`) und 18-W-Netzteil (`0x2080`). Jeweils nach Sekunden bis etwa einer Minute verschwunden – also nicht an die 20-V-Stufe gebunden |
 | 0 + 22 | `0x400001` | Akku voll (Ladeende) | vermutet | nur bei 100 % gesehen, immer beide Bits zusammen (M4, M5 Pro). Gegenprobe: gleiche Laderegel bei 80 % → nur `0x1000000`, die Voll-Bits sind weg. Nach Abstecken bei 100 % bleiben sie gesetzt: `0x400081` |
 | 24 | `0x1000000` | Ladegrenze erreicht – manuelle Ladegrenze **oder** Optimiertes Laden | gesichert | manuelle Grenze 80 % (M4), Optimiertes Laden hält bei 80 % (M5 Pro) |
 

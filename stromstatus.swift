@@ -273,7 +273,7 @@ let ladeGrundBits: [(maske: Int64, name: String, sicher: Bool)] = [
     (0x1000000, "Ladegrenze erreicht", true),   // Ladegrenze manuell oder Optimiertes Laden
     (0x80, "Akkubetrieb", true),                // kein Netzteil
     (0x400001, "voll", false),                  // nur bei 100 % gesehen, verschwindet unter 100 %
-    (0x2000, "Netzteil wird ausgehandelt", false),  // nur kurz nach dem Anstecken, solange USB-PD noch die 20-V-Stufe meldet
+    (0x2000, "Netzteil wird ausgehandelt", false),  // nur kurz nach dem Anstecken (M5 Pro, M4; unabhängig von der Netzteilleistung)
 ]
 
 func ladeGrundText(_ r: Int64) -> String {
